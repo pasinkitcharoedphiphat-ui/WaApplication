@@ -1456,6 +1456,7 @@
 
  <script>
  const STORAGE_KEY = 'rubber_truck_loading_state_v98';
+const DEFAULT_SCRIPT_URL = 'https://script.google.com/macros/s/AKfycbwTQE_65zUl34tdQlmg1qcb1bcGW1MeUblgFLTNnsL8Ltg8hziNyEwfHULHaJqCh0KhTA/exec';
 
  function buildDefault30Users() {
  const list = [
@@ -1483,7 +1484,7 @@
  syncConfig: {
  userCode: 'WA-ADMIN',
  roomId: 'ROOM-RUBBER-01',
- webAppUrl: '',
+ webAppUrl: 'https://script.google.com/macros/s/AKfycbwTQE_65zUl34tdQlmg1qcb1bcGW1MeUblgFLTNnsL8Ltg8hziNyEwfHULHaJqCh0KhTA/exec',
  autoSync: true
  },
  syncMeta: {
@@ -1649,7 +1650,7 @@
  syncConfig: {
  ...base.syncConfig,
  ...(raw?.syncConfig && typeof raw.syncConfig === 'object' ? raw.syncConfig : {}),
- webAppUrl: String((raw?.syncConfig && raw.syncConfig.webAppUrl) || '').trim()
+ webAppUrl: String((raw?.syncConfig && raw.syncConfig.webAppUrl) || 'https://script.google.com/macros/s/AKfycbwTQE_65zUl34tdQlmg1qcb1bcGW1MeUblgFLTNnsL8Ltg8hziNyEwfHULHaJqCh0KhTA/exec').trim()
  },
  syncMeta: {
  ...base.syncMeta,
@@ -5700,7 +5701,7 @@
  }
 
  function pushLockStateToSheet(targetCode, nextStatus, roomId = '') {
- const url = String(appState.syncConfig?.webAppUrl || '').trim();
+ const url = String(appState.syncConfig?.webAppUrl || 'https://script.google.com/macros/s/AKfycbwTQE_65zUl34tdQlmg1qcb1bcGW1MeUblgFLTNnsL8Ltg8hziNyEwfHULHaJqCh0KhTA/exec').trim();
  if (!url || typeof navigator === 'undefined' || !navigator.onLine) return;
  try {
  const sep = url.includes('?') ? '&' : '?';
@@ -5851,7 +5852,7 @@
  inp.oninput = () => syncPasswordHintForCode(inp.value);
  }
  if (passInp) passInp.value = '';
- if (urlInp) urlInp.value = appState.syncConfig?.webAppUrl || '';
+ if (urlInp) urlInp.value = appState.syncConfig?.webAppUrl || 'https://script.google.com/macros/s/AKfycbwTQE_65zUl34tdQlmg1qcb1bcGW1MeUblgFLTNnsL8Ltg8hziNyEwfHULHaJqCh0KhTA/exec';
  syncPasswordHintForCode(cur.userCode);
  updateUserRoomUI();
  openModal('multiUserModal');
@@ -5971,7 +5972,7 @@
  ensureApps30PanelList();
  renderApps30PanelTable();
  openModal('apps30PanelModal');
- const url = String(appState.syncConfig?.webAppUrl || '').trim();
+ const url = String(appState.syncConfig?.webAppUrl || 'https://script.google.com/macros/s/AKfycbwTQE_65zUl34tdQlmg1qcb1bcGW1MeUblgFLTNnsL8Ltg8hziNyEwfHULHaJqCh0KhTA/exec').trim();
  if (url && navigator.onLine && isCurrentSessionAdmin()) {
  const sep = url.includes('?') ? '&' : '?';
  const endpoint = `${url}${sep}action=sync&userCode=WA-ADMIN&roomId=${encodeURIComponent(appState.syncConfig?.roomId || 'ROOM-RUBBER-01')}&_t=${Date.now()}`;
@@ -6087,7 +6088,7 @@
  origSaveState(appState);
  renderApps30PanelTable();
  updateUserRoomUI();
- const url = String(appState.syncConfig?.webAppUrl || '').trim();
+ const url = String(appState.syncConfig?.webAppUrl || 'https://script.google.com/macros/s/AKfycbwTQE_65zUl34tdQlmg1qcb1bcGW1MeUblgFLTNnsL8Ltg8hziNyEwfHULHaJqCh0KhTA/exec').trim();
  if (url && navigator.onLine) {
  const sep = url.includes('?') ? '&' : '?';
  const q = `${sep}action=setName&adminPin=${encodeURIComponent('วา')}&targetCode=${encodeURIComponent(mappedUser)}&displayName=${encodeURIComponent(val)}&roomId=${encodeURIComponent(target.roomId)}&_t=${Date.now()}`;
@@ -6359,7 +6360,7 @@
  const dot = document.getElementById('headerSyncDot');
  const lbl = document.getElementById('headerSyncLabel');
  const pending = getPendingSyncCount();
- const hasUrl = Boolean((appState.syncConfig?.webAppUrl || '').trim());
+ const hasUrl = Boolean((appState.syncConfig?.webAppUrl || 'https://script.google.com/macros/s/AKfycbwTQE_65zUl34tdQlmg1qcb1bcGW1MeUblgFLTNnsL8Ltg8hziNyEwfHULHaJqCh0KhTA/exec').trim());
  const online = typeof navigator !== 'undefined' ? Boolean(navigator.onLine) : false;
 
  let text = customText;
@@ -6413,7 +6414,7 @@
 
  uInp.value = cfg.userCode || 'WA-ADMIN';
  rInp.value = cfg.roomId || 'ROOM-RUBBER-01';
- urlInp.value = cfg.webAppUrl || '';
+ urlInp.value = cfg.webAppUrl || 'https://script.google.com/macros/s/AKfycbwTQE_65zUl34tdQlmg1qcb1bcGW1MeUblgFLTNnsL8Ltg8hziNyEwfHULHaJqCh0KhTA/exec';
 
  uInp.readOnly = !isAdmin;
  rInp.readOnly = !isAdmin;
@@ -6440,7 +6441,7 @@
  : String(curCfg.roomId || 'ROOM-APP-01').trim().toUpperCase(),
  webAppUrl: isAdmin
  ? (document.getElementById('sheetsWebAppUrlInput')?.value || '').trim()
- : String(curCfg.webAppUrl || '').trim(),
+ : String(curCfg.webAppUrl || 'https://script.google.com/macros/s/AKfycbwTQE_65zUl34tdQlmg1qcb1bcGW1MeUblgFLTNnsL8Ltg8hziNyEwfHULHaJqCh0KhTA/exec').trim(),
  autoSync: Boolean(document.getElementById('sheetsAutoSyncCheckbox')?.checked)
  };
  saveState();
@@ -6553,7 +6554,7 @@
 
  async function pullFromGoogleSheets(showFeedback = true, filterOpts = null) {
  const cfg = appState.syncConfig || {};
- const url = String(cfg.webAppUrl || '').trim();
+ const url = String(cfg.webAppUrl || 'https://script.google.com/macros/s/AKfycbwTQE_65zUl34tdQlmg1qcb1bcGW1MeUblgFLTNnsL8Ltg8hziNyEwfHULHaJqCh0KhTA/exec').trim();
  const userCode = String(cfg.userCode || 'WA-ADMIN').trim().toUpperCase();
  const roomId = String(cfg.roomId || 'ROOM-RUBBER-01').trim().toUpperCase();
 
@@ -6704,7 +6705,7 @@
  async function syncRubberToSheets(showFeedback = false) {
  if (isRubberSyncing) return;
  const cfg = appState.syncConfig || {};
- const url = String(cfg.webAppUrl || '').trim();
+ const url = String(cfg.webAppUrl || 'https://script.google.com/macros/s/AKfycbwTQE_65zUl34tdQlmg1qcb1bcGW1MeUblgFLTNnsL8Ltg8hziNyEwfHULHaJqCh0KhTA/exec').trim();
  const pendingTrucks = (appState.trucks || []).filter(t => t.syncStatus !== 'synced');
  const pendingSlips = (appState.slips || []).filter(s => s.syncStatus !== 'synced');
 
@@ -6817,7 +6818,7 @@
  } finally {
  isRubberSyncing = false;
  const remainPending = getPendingSyncCount();
- if (remainPending > 0 && navigator.onLine && (appState.syncConfig?.webAppUrl || '').trim()) {
+ if (remainPending > 0 && navigator.onLine && (appState.syncConfig?.webAppUrl || 'https://script.google.com/macros/s/AKfycbwTQE_65zUl34tdQlmg1qcb1bcGW1MeUblgFLTNnsL8Ltg8hziNyEwfHULHaJqCh0KhTA/exec').trim()) {
  setTimeout(() => syncRubberToSheets(false), 800);
  }
  }
@@ -6825,7 +6826,7 @@
 
  function triggerAutoSyncIfReady() {
  updateSyncStatusBadge();
- if (appState.syncConfig?.autoSync !== false && navigator.onLine && (appState.syncConfig?.webAppUrl || '').trim()) {
+ if (appState.syncConfig?.autoSync !== false && navigator.onLine && (appState.syncConfig?.webAppUrl || 'https://script.google.com/macros/s/AKfycbwTQE_65zUl34tdQlmg1qcb1bcGW1MeUblgFLTNnsL8Ltg8hziNyEwfHULHaJqCh0KhTA/exec').trim()) {
  syncRubberToSheets(false);
  }
  }
@@ -6968,7 +6969,7 @@
  async function triggerAutoRestoreIfDeviceEmpty(reasonLabel = '') {
  const isLocalEmpty = (!Array.isArray(appState.trucks) || appState.trucks.length === 0) &&
  (!Array.isArray(appState.slips) || appState.slips.length === 0);
- const hasUrl = Boolean(String(appState.syncConfig?.webAppUrl || '').trim());
+ const hasUrl = Boolean(String(appState.syncConfig?.webAppUrl || 'https://script.google.com/macros/s/AKfycbwTQE_65zUl34tdQlmg1qcb1bcGW1MeUblgFLTNnsL8Ltg8hziNyEwfHULHaJqCh0KhTA/exec').trim());
  const isOnline = typeof navigator !== 'undefined' && navigator.onLine;
  const roomId = String(appState.syncConfig?.roomId || 'ROOM-RUBBER-01').trim().toUpperCase();
 
@@ -7006,7 +7007,7 @@
  hideStartupPasswordGate(); resetTruckForm(false); resetWeighForm(false); renderAllUI();
  showToast('เข้าใช้งานสิทธิ์แอดมินสำเร็จแล้ว', 'success'); triggerAutoRestoreIfDeviceEmpty('WA-ADMIN (ห้อง 01)'); return false;
  }
- const gasUrl = String(appState.syncConfig?.webAppUrl || '').trim();
+ const gasUrl = String(appState.syncConfig?.webAppUrl || 'https://script.google.com/macros/s/AKfycbwTQE_65zUl34tdQlmg1qcb1bcGW1MeUblgFLTNnsL8Ltg8hziNyEwfHULHaJqCh0KhTA/exec').trim();
  if (!gasUrl) return fail('ยังไม่ได้ตั้งค่า Google Apps Script URL กรุณาให้แอดมินตั้งค่าก่อน');
  if (typeof navigator !== 'undefined' && !navigator.onLine) return fail('การเข้าสู่ระบบต้องเชื่อมต่ออินเทอร์เน็ตเพื่อตรวจ PIN กลาง');
  try {
