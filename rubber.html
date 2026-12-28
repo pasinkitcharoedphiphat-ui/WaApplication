@@ -69,40 +69,72 @@
  position: relative;
  }
 
- /* LINE-like mobile chat composer */
- @media (max-width: 767px) {
-   #tab-chat { padding-bottom: 0.75rem; }
-   #chatMessagesFeed {
-     max-height: calc(100dvh - 330px);
-     min-height: 220px;
-     padding-bottom: 1rem;
-     overscroll-behavior: contain;
-     -webkit-overflow-scrolling: touch;
-   }
-   #workChatForm.chat-composer-mobile {
-     position: fixed;
-     left: 0; right: 0;
-     bottom: var(--chat-keyboard-bottom, 0px);
-     z-index: 70;
-     margin: 0;
-     padding: 10px max(12px, env(safe-area-inset-right)) calc(10px + env(safe-area-inset-bottom)) max(12px, env(safe-area-inset-left));
-     background: rgba(255,255,255,.98);
-     border-top: 1px solid #cbd5e1;
-     box-shadow: 0 -5px 18px rgba(15,23,42,.10);
-     max-height: 48dvh;
-     overflow-y: auto;
-     overscroll-behavior: contain;
-   }
-   #workChatForm.chat-composer-mobile .grid { gap: 7px; }
-   #workChatForm.chat-composer-mobile textarea {
-     min-height: 44px; max-height: 120px; resize: none;
-     font-size: 16px; line-height: 1.45;
-   }
-   #workChatForm.chat-composer-mobile button[type="submit"] { min-height: 44px; }
-   #tab-chat { padding-bottom: 190px; }
+ /* Full-screen LINE-like chat mode (Mobile, Tablet & Desktop) */
+ body.chat-fullscreen-mode {
+ height: 100dvh;
+ overflow: hidden;
  }
- @media (min-width: 768px) {
-   #workChatForm { position: static; }
+ body.chat-fullscreen-mode footer {
+ display: none !important;
+ }
+ body.chat-fullscreen-mode main {
+ max-width: none !important;
+ width: 100% !important;
+ padding: 0 !important;
+ margin: 0 !important;
+ flex: 1 1 auto !important;
+ min-height: 0 !important;
+ display: flex !important;
+ flex-direction: column !important;
+ }
+ body.chat-fullscreen-mode #tab-chat {
+ flex: 1 1 auto !important;
+ min-height: 0 !important;
+ display: flex !important;
+ flex-direction: column !important;
+ padding: 0 !important;
+ margin: 0 !important;
+ }
+ body.chat-fullscreen-mode #tab-chat > div {
+ flex: 1 1 auto !important;
+ min-height: 0 !important;
+ display: flex !important;
+ flex-direction: column !important;
+ border-radius: 0 !important;
+ border: 0 !important;
+ box-shadow: none !important;
+ padding: 0.75rem 0.75rem 0 !important;
+ gap: 0.5rem !important;
+ }
+ body.chat-fullscreen-mode #chatMessagesFeed {
+ flex: 1 1 auto !important;
+ min-height: 0 !important;
+ max-height: none !important;
+ overflow-y: auto !important;
+ padding: 0.75rem 0.75rem 1rem !important;
+ overscroll-behavior: contain;
+ -webkit-overflow-scrolling: touch;
+ }
+ body.chat-fullscreen-mode #workChatForm {
+ flex-shrink: 0 !important;
+ position: sticky !important;
+ bottom: var(--chat-keyboard-bottom, 0px);
+ z-index: 70;
+ margin: 0 -0.75rem !important;
+ padding: 8px max(12px, env(safe-area-inset-right)) calc(10px + env(safe-area-inset-bottom)) max(12px, env(safe-area-inset-left)) !important;
+ background: rgba(255, 255, 255, 0.98) !important;
+ border-top: 1px solid #cbd5e1 !important;
+ box-shadow: 0 -4px 16px rgba(15, 23, 42, 0.08) !important;
+ }
+ #workChatForm textarea {
+ min-height: 44px;
+ max-height: 120px;
+ resize: none;
+ font-size: 16px;
+ line-height: 1.45;
+ }
+ #workChatForm button[type="submit"] {
+ min-height: 44px;
  }
 
  </style>
@@ -1126,20 +1158,20 @@
  <!-- LINE-like message composer: text, photo and sound controls -->
  <form id="workChatForm" onsubmit="handleWorkChatSubmit(event)" class="space-y-2 pt-1 chat-composer-mobile">
  <div id="chatImagePreviewWrap" class="hidden items-center gap-2 rounded-xl border border-emerald-200 bg-emerald-50 p-2">
-   <img id="chatImagePreview" alt="ตัวอย่างรูปภาพที่จะแนบ" class="h-16 w-16 rounded-lg object-cover border border-emerald-200">
-   <span class="flex-1 text-xs font-semibold text-emerald-900">รูปภาพที่จะแนบ</span>
-   <button type="button" onclick="clearChatImage()" class="rounded-lg px-3 py-2 text-xs font-bold text-rose-700 bg-white border border-rose-200">เอารูปออก</button>
+ <img id="chatImagePreview" alt="ตัวอย่างรูปภาพที่จะแนบ" class="h-16 w-16 rounded-lg object-cover border border-emerald-200">
+ <span class="flex-1 text-xs font-semibold text-emerald-900">รูปภาพที่จะแนบ</span>
+ <button type="button" onclick="clearChatImage()" class="rounded-lg px-3 py-2 text-xs font-bold text-rose-700 bg-white border border-rose-200">เอารูปออก</button>
  </div>
  <div class="flex gap-2 items-end">
-   <label for="chatImageInput" class="shrink-0 h-11 w-11 flex items-center justify-center rounded-xl border border-slate-300 bg-slate-100 text-xl cursor-pointer" title="แนบรูปภาพ">📷</label>
-   <input id="chatImageInput" type="file" accept="image/*" class="hidden" onchange="handleChatImageSelect(this)">
-   <textarea id="chatMessageInput" rows="2" placeholder="พิมพ์ข้อความ..."
-    class="min-w-0 flex-1 rounded-2xl border-2 border-slate-300 bg-white px-3.5 py-2.5 text-sm text-slate-900 focus:border-emerald-600 outline-none"></textarea>
-   <button type="submit" class="shrink-0 px-4 py-3 rounded-2xl bg-emerald-600 hover:bg-emerald-700 text-white text-sm font-extrabold shadow-sm cursor-pointer whitespace-nowrap">ส่ง</button>
+ <label for="chatImageInput" class="shrink-0 h-11 w-11 flex items-center justify-center rounded-xl border border-slate-300 bg-slate-100 text-xl cursor-pointer" title="แนบรูปภาพ">📷</label>
+ <input id="chatImageInput" type="file" accept="image/*" class="hidden" onchange="handleChatImageSelect(this)">
+ <textarea id="chatMessageInput" rows="2" placeholder="พิมพ์ข้อความ..."
+ class="min-w-0 flex-1 rounded-2xl border-2 border-slate-300 bg-white px-3.5 py-2.5 text-sm text-slate-900 focus:border-emerald-600 outline-none"></textarea>
+ <button type="submit" class="shrink-0 px-4 py-3 rounded-2xl bg-emerald-600 hover:bg-emerald-700 text-white text-sm font-extrabold shadow-sm cursor-pointer whitespace-nowrap">ส่ง</button>
  </div>
  <div class="flex items-center justify-between gap-2">
-   <span class="text-[11px] text-slate-500">ส่งข้อความและรูปภาพในห้องนี้</span>
-   <button type="button" id="chatSoundEnableBtn" onclick="enableChatSound()" class="rounded-lg border border-slate-200 bg-white px-3 py-1.5 text-xs font-bold text-slate-700">🔔 เปิดเสียงแจ้งเตือน</button>
+ <span class="text-[11px] text-slate-500">ส่งข้อความและรูปภาพในห้องนี้</span>
+ <button type="button" id="chatSoundEnableBtn" onclick="enableChatSound()" class="rounded-lg border border-slate-200 bg-white px-3 py-1.5 text-xs font-bold text-slate-700">🔔 เปิดเสียงแจ้งเตือน</button>
  </div>
  </form>
  </div>
@@ -1892,6 +1924,15 @@
  </div>
  </div>
 
+
+ <!-- Lightbox modal for viewing chat images in-app (avoids about:blank on data:image URLs) -->
+ <div id="chatImageLightbox" class="fixed inset-0 z-[150] hidden items-center justify-center bg-slate-950/90 p-3 sm:p-6" onclick="if(event.target===this) closeChatImageLightbox()">
+ <div class="relative max-w-5xl w-full max-h-[92dvh] flex flex-col items-center justify-center gap-3">
+ <button type="button" onclick="closeChatImageLightbox()" class="self-end px-4 py-2 rounded-xl bg-white/95 hover:bg-white text-slate-900 text-sm font-extrabold shadow-lg cursor-pointer">✕ ปิดรูป</button>
+ <img id="chatImageLightboxImg" alt="ภาพขยายในห้องแชท" class="max-w-full max-h-[82dvh] rounded-2xl border border-white/20 object-contain bg-white shadow-2xl" />
+ </div>
+ </div>
+
  <!-- Toast Container -->
  <div id="toastContainer" class="fixed bottom-4 right-4 z-[120] flex flex-col gap-2 max-w-sm w-full pointer-events-none px-4 sm:px-0"></div>
 
@@ -2299,7 +2340,7 @@
  }
  }
 
-  let activeStateRoomId = normalizeRoomId(sessionConfig.roomId, sessionConfig.userCode);
+ let activeStateRoomId = normalizeRoomId(sessionConfig.roomId, sessionConfig.userCode);
  let saveEpoch = 0;
  let state = loadRoomState(sessionConfig.roomId);
  let currentWeighMode = 'direct';
@@ -3245,7 +3286,7 @@ function setFleetYardRouteInline(code, routeName) {
  }
 
 
-  function isStrictAdminSession() {
+ function isStrictAdminSession() {
  const code = String(sessionConfig.userCode || '').trim().toUpperCase();
  const role = String(sessionConfig.role || '').trim().toLowerCase();
  return role === 'admin' || code === 'WA-ADMIN' || code === 'พรแม่สา' || isAdminCodeLocal(code);
@@ -3937,6 +3978,7 @@ function notifySyncPopup(direction, message, type = 'info') {
  if (tabName === 'sales') renderSalesTab();
  if (tabName === 'reports') renderReportsTab();
  if (tabName === 'dashboard') { renderDashboardTab(); refreshDashboardFromSheets(true); }
+ document.body.classList.toggle('chat-fullscreen-mode', tabName === 'chat');
  if (tabName === 'chat') { renderWorkChatTab(); pullChatMessagesFromSheet(false); }
  updateFloatingAddRoundVisibility();
  }
@@ -4303,7 +4345,7 @@ function notifySyncPopup(direction, message, type = 'info') {
  }
 
  
- function focusAndScrollInModal(el) {
+function focusAndScrollInModal(el) {
  if (!el) return;
  try { el.focus({ preventScroll: false }); } catch (e) { try { el.focus(); } catch (_) {} }
  const modal = el.closest('#editPurchaseModal');
@@ -6916,8 +6958,8 @@ let sheetPullIntervalId = null;
 
 
  /* =========================================================
-    DASHBOARD LOGIC (แสดงเฉพาะลานที่มีข้อมูลเท่านั้น)
-    ========================================================= */
+ DASHBOARD LOGIC (แสดงเฉพาะลานที่มีข้อมูลเท่านั้น)
+ ========================================================= */
  let dashboardRemotePayloads = {};
  let currentDashRouteFilter = 'ALL';
 
@@ -7195,8 +7237,8 @@ let sheetPullIntervalId = null;
 
 
  /* =========================================================
-    LIVE STREAMING TEST MODE (Human-Like Form Typing + 12 Rooms Local-Only)
-    ========================================================= */
+ LIVE STREAMING TEST MODE (Human-Like Form Typing + 12 Rooms Local-Only)
+ ========================================================= */
  let simTestTimerId = null;
  let simTestLoopRunning = false;
  let simTestBackupByRoom = {};
@@ -7627,8 +7669,8 @@ function syncSimTestButtonsUI() {
 
 
  /* =========================================================
-    WORK CHAT (ห้องรวมส่งงาน + ห้องแยกตามสาย)
-    ========================================================= */
+ WORK CHAT (ห้องรวมส่งงาน + ห้องแยกตามสาย)
+ ========================================================= */
  const WORK_CHAT_STORAGE_PREFIX = 'pornmaesa_work_chat_v1_';
  const SHARED_WORK_CHANNEL = 'ROOM-SHARED-WORK';
  let currentChatChannelId = SHARED_WORK_CHANNEL;
@@ -7754,40 +7796,48 @@ function syncSimTestButtonsUI() {
  return;
  }
 
- const myCode = String(sessionConfig.userCode || '').toUpperCase();
+ const myCode = String(sessionConfig.userCode || '').trim().toUpperCase();
+ const myName = String(sessionConfig.name || '').trim().toLowerCase();
  const myRoomId = String(sessionConfig.roomId || '').trim().toUpperCase();
  feed.innerHTML = msgs.map(m => {
- // In shared/route chats, bubble side is determined by the yard the message
- // came from, not just the login code (an admin may manage several yards).
+ // Determine bubble side: match current roomId, senderCode, or senderName
+ // so messages from the active user/yard (e.g. พรแม่สารุ่งเรือง) always stay on the right.
  const messageRoomId = String(m.roomId || m.senderRoomId || '').trim().toUpperCase();
- const isMine = messageRoomId
-   ? messageRoomId === myRoomId
-   : String(m.senderCode || '').toUpperCase() === myCode;
+ const msgSenderCode = String(m.senderCode || '').trim().toUpperCase();
+ const msgSenderName = String(m.senderName || '').trim().toLowerCase();
+ const isSameRoom = messageRoomId && messageRoomId === myRoomId;
+ const isSameCode = msgSenderCode && msgSenderCode === myCode;
+ const isSameName = myName && msgSenderName && msgSenderName === myName;
+ const isMine = isSameRoom || isSameCode || isSameName;
  const roomLabel = messageRoomId && messageRoomId !== myRoomId
-   ? `จาก ${messageRoomId}`
-   : (messageRoomId ? 'ลานนี้' : '');
+ ? `จาก ${messageRoomId}`
+ : (messageRoomId ? 'ลานนี้' : '');
  const timeText = m.createdAt ? extractHHMMFromIso(m.createdAt) || getLocalNowTimeHHMM() : getLocalNowTimeHHMM();
  const syncTag = m.syncState === 'synced'
  ? '<span class="text-emerald-700">✓ ซิงก์ชีต</span>'
  : '<span class="text-amber-700">● ในเครื่อง</span>';
  const canDelete = isStrictAdminSession() || isMine;
  const refAttr = m.refBill ? `onclick="openReceiptFromChatRef('${escapeHtml(m.refBill)}')" title="เปิดใบเสร็จ/รายการอ้างอิง"` : '';
+ const bubbleTone = isMine
+ ? 'bg-emerald-50/95 border-emerald-200 rounded-2xl rounded-tr-sm'
+ : 'bg-white border-slate-200 rounded-2xl rounded-tl-sm';
+ const metaRow = `
+ <div class="flex items-center gap-1.5 text-[11px] text-slate-500 tabular-nums ${isMine ? 'justify-end' : 'justify-start'} px-1">
+ <span class="text-sm sm:text-base font-extrabold text-slate-900">${escapeHtml(m.senderName || m.senderCode || 'ผู้ส่ง')}</span>
+ <span>·</span>
+ <span>${escapeHtml(timeText)} น.</span>
+ <span>·</span>
+ ${syncTag}
+ ${m.refBill ? `<button type="button" ${refAttr} class="font-mono text-[10px] bg-amber-100 hover:bg-amber-200 text-amber-900 px-1.5 py-0.5 rounded font-bold cursor-pointer">${escapeHtml(m.refBill)}</button>` : ''}
+ ${canDelete ? `<button type="button" onclick="deleteWorkChatMessage('${escapeHtml(m.msgId)}')" class="text-rose-600 hover:text-rose-800 font-bold cursor-pointer" title="ลบข้อความ">ลบ</button>` : ''}
+ </div>`;
  return `
- <div class="rounded-2xl p-3.5 border ${isMine ? 'bg-emerald-50/90 border-emerald-200 ml-auto max-w-[92%] sm:max-w-[78%]' : 'bg-white border-slate-200 mr-auto max-w-[92%] sm:max-w-[78%]'} space-y-1.5 shadow-2xs">
- <div class="flex flex-wrap items-center justify-between gap-2 text-xs">
- <div class="flex items-center gap-1.5 flex-wrap">
- <span class="font-extrabold text-slate-900">${escapeHtml(m.senderName || m.senderCode || 'ผู้ส่ง')}</span>
- ${roomLabel ? `<span class="px-2 py-0.5 rounded-md ${isMine ? 'bg-emerald-100 text-emerald-900' : 'bg-sky-100 text-sky-900'} font-bold text-[11px]">${escapeHtml(roomLabel)}</span>` : ''}
- <span class="px-2 py-0.5 rounded-md bg-emerald-100 text-emerald-900 font-bold text-[11px]">${escapeHtml(m.category || 'ส่งงาน')}</span>
- ${m.refBill ? `<button type="button" ${refAttr} class="font-mono text-[11px] bg-amber-100 hover:bg-amber-200 text-amber-900 px-2 py-0.5 rounded-md font-bold cursor-pointer">${escapeHtml(m.refBill)}</button>` : ''}
+ <div class="flex flex-col gap-1 ${isMine ? 'items-end' : 'items-start'}">
+ ${metaRow}
+ <div class="inline-block w-fit max-w-[82%] sm:max-w-[68%] px-3.5 py-2.5 border ${bubbleTone} shadow-2xs">
+ ${m.text ? `<div class="text-base sm:text-lg font-medium text-slate-900 whitespace-pre-line leading-snug break-words">${escapeHtml(m.text || '')}</div>` : ''}
+ ${String(m.imageData || '').startsWith('data:image/') ? `<img src="${m.imageData}" alt="รูปภาพที่แนบในแชท" loading="lazy" class="${m.text ? 'mt-2' : ''} max-w-full max-h-72 rounded-xl border border-slate-200 object-contain cursor-zoom-in" onclick="openChatImageLightbox(this.src)">` : ''}
  </div>
- <div class="flex items-center gap-2">
- <span class="text-[11px] text-slate-500 tabular-nums">${escapeHtml(timeText)} น. · ${syncTag}</span>
- ${canDelete ? `<button type="button" onclick="deleteWorkChatMessage('${escapeHtml(m.msgId)}')" class="text-[11px] text-rose-600 hover:text-rose-800 font-bold cursor-pointer" title="ลบข้อความ">ลบ</button>` : ''}
- </div>
- </div>
- ${m.text ? `<div class="text-sm text-slate-800 whitespace-pre-line leading-relaxed">${escapeHtml(m.text || '')}</div>` : ''}
- ${String(m.imageData || '').startsWith('data:image/') ? `<img src="${m.imageData}" alt="รูปภาพที่แนบในแชท" loading="lazy" class="mt-2 max-w-full max-h-72 rounded-xl border border-slate-200 object-contain cursor-zoom-in" onclick="window.open(this.src,'_blank')">` : ''}
  </div>
  `;
  }).join('');
@@ -7855,74 +7905,74 @@ ${summaryLine}` : summaryLine;
  let chatSoundEnabled = false;
  let chatHasInitialSync = false;
  function playChatNotificationSound() {
-   if (!chatSoundEnabled) return;
-   try {
-     const Ctx = window.AudioContext || window.webkitAudioContext;
-     if (!Ctx) return;
-     chatAudioContext = chatAudioContext || new Ctx();
-     if (chatAudioContext.state === 'suspended') chatAudioContext.resume();
-     const now = chatAudioContext.currentTime;
-     [0, 0.18].forEach((delay, i) => {
-       const osc = chatAudioContext.createOscillator();
-       const gain = chatAudioContext.createGain();
-       osc.type = 'sine';
-       osc.frequency.value = i ? 1046.5 : 784;
-       gain.gain.setValueAtTime(0.0001, now + delay);
-       gain.gain.exponentialRampToValueAtTime(0.16, now + delay + 0.018);
-       gain.gain.exponentialRampToValueAtTime(0.0001, now + delay + 0.13);
-       osc.connect(gain); gain.connect(chatAudioContext.destination);
-       osc.start(now + delay); osc.stop(now + delay + 0.15);
-     });
-   } catch (e) {}
+ if (!chatSoundEnabled) return;
+ try {
+ const Ctx = window.AudioContext || window.webkitAudioContext;
+ if (!Ctx) return;
+ chatAudioContext = chatAudioContext || new Ctx();
+ if (chatAudioContext.state === 'suspended') chatAudioContext.resume();
+ const now = chatAudioContext.currentTime;
+ [0, 0.18].forEach((delay, i) => {
+ const osc = chatAudioContext.createOscillator();
+ const gain = chatAudioContext.createGain();
+ osc.type = 'sine';
+ osc.frequency.value = i ? 1046.5 : 784;
+ gain.gain.setValueAtTime(0.0001, now + delay);
+ gain.gain.exponentialRampToValueAtTime(0.16, now + delay + 0.018);
+ gain.gain.exponentialRampToValueAtTime(0.0001, now + delay + 0.13);
+ osc.connect(gain); gain.connect(chatAudioContext.destination);
+ osc.start(now + delay); osc.stop(now + delay + 0.15);
+ });
+ } catch (e) {}
  }
  async function enableChatSound() {
-   try {
-     const Ctx = window.AudioContext || window.webkitAudioContext;
-     if (Ctx) {
-       chatAudioContext = chatAudioContext || new Ctx();
-       await chatAudioContext.resume();
-       chatSoundEnabled = true;
-       playChatNotificationSound();
-       const btn = document.getElementById('chatSoundEnableBtn');
-       if (btn) btn.textContent = '🔔 เสียงแจ้งเตือนเปิดอยู่';
-       if ('Notification' in window && Notification.permission === 'default') {
-         try { await Notification.requestPermission(); } catch (e) {}
-       }
-       showToast('เปิดเสียงแจ้งเตือนแล้ว', 'success');
-     } else showToast('อุปกรณ์นี้ไม่รองรับเสียงแจ้งเตือนในเบราว์เซอร์', 'info');
-   } catch (e) { showToast('กรุณาแตะเปิดเสียงอีกครั้ง', 'info'); }
+ try {
+ const Ctx = window.AudioContext || window.webkitAudioContext;
+ if (Ctx) {
+ chatAudioContext = chatAudioContext || new Ctx();
+ await chatAudioContext.resume();
+ chatSoundEnabled = true;
+ playChatNotificationSound();
+ const btn = document.getElementById('chatSoundEnableBtn');
+ if (btn) btn.textContent = '🔔 เสียงแจ้งเตือนเปิดอยู่';
+ if ('Notification' in window && Notification.permission === 'default') {
+ try { await Notification.requestPermission(); } catch (e) {}
+ }
+ showToast('เปิดเสียงแจ้งเตือนแล้ว', 'success');
+ } else showToast('อุปกรณ์นี้ไม่รองรับเสียงแจ้งเตือนในเบราว์เซอร์', 'info');
+ } catch (e) { showToast('กรุณาแตะเปิดเสียงอีกครั้ง', 'info'); }
  }
  let pendingChatImageData = '';
  function clearChatImage() {
-   pendingChatImageData = '';
-   const input = document.getElementById('chatImageInput');
-   const wrap = document.getElementById('chatImagePreviewWrap');
-   if (input) input.value = '';
-   if (wrap) { wrap.classList.add('hidden'); wrap.classList.remove('flex'); }
+ pendingChatImageData = '';
+ const input = document.getElementById('chatImageInput');
+ const wrap = document.getElementById('chatImagePreviewWrap');
+ if (input) input.value = '';
+ if (wrap) { wrap.classList.add('hidden'); wrap.classList.remove('flex'); }
  }
  function handleChatImageSelect(input) {
-   const file = input && input.files && input.files[0];
-   if (!file) return;
-   if (!file.type.startsWith('image/')) { showToast('กรุณาเลือกไฟล์รูปภาพ', 'info'); input.value=''; return; }
-   if (file.size > 12 * 1024 * 1024) { showToast('รูปภาพต้องมีขนาดไม่เกิน 12 MB', 'info'); input.value=''; return; }
-   const reader = new FileReader();
-   reader.onload = () => {
-     const img = new Image();
-     img.onload = () => {
-       const max = 1280, scale = Math.min(1, max / Math.max(img.width, img.height));
-       const canvas = document.createElement('canvas');
-       canvas.width = Math.max(1, Math.round(img.width * scale));
-       canvas.height = Math.max(1, Math.round(img.height * scale));
-       canvas.getContext('2d').drawImage(img, 0, 0, canvas.width, canvas.height);
-       pendingChatImageData = canvas.toDataURL('image/jpeg', 0.76);
-       const preview = document.getElementById('chatImagePreview');
-       const wrap = document.getElementById('chatImagePreviewWrap');
-       if (preview) preview.src = pendingChatImageData;
-       if (wrap) { wrap.classList.remove('hidden'); wrap.classList.add('flex'); }
-     };
-     img.src = String(reader.result || '');
-   };
-   reader.readAsDataURL(file);
+ const file = input && input.files && input.files[0];
+ if (!file) return;
+ if (!file.type.startsWith('image/')) { showToast('กรุณาเลือกไฟล์รูปภาพ', 'info'); input.value=''; return; }
+ if (file.size > 12 * 1024 * 1024) { showToast('รูปภาพต้องมีขนาดไม่เกิน 12 MB', 'info'); input.value=''; return; }
+ const reader = new FileReader();
+ reader.onload = () => {
+ const img = new Image();
+ img.onload = () => {
+ const max = 1280, scale = Math.min(1, max / Math.max(img.width, img.height));
+ const canvas = document.createElement('canvas');
+ canvas.width = Math.max(1, Math.round(img.width * scale));
+ canvas.height = Math.max(1, Math.round(img.height * scale));
+ canvas.getContext('2d').drawImage(img, 0, 0, canvas.width, canvas.height);
+ pendingChatImageData = canvas.toDataURL('image/jpeg', 0.76);
+ const preview = document.getElementById('chatImagePreview');
+ const wrap = document.getElementById('chatImagePreviewWrap');
+ if (preview) preview.src = pendingChatImageData;
+ if (wrap) { wrap.classList.remove('hidden'); wrap.classList.add('flex'); }
+ };
+ img.src = String(reader.result || '');
+ };
+ reader.readAsDataURL(file);
  }
 
  async function handleWorkChatSubmit(event) {
@@ -7986,17 +8036,17 @@ ${summaryLine}` : summaryLine;
  const localMsgs = loadChatChannelMessages(currentChatChannelId);
  const knownIds = new Set(localMsgs.map(m => m && m.msgId).filter(Boolean));
  const incoming = res.messages.filter(m => m && m.msgId && !knownIds.has(m.msgId) &&
-   String(m.roomId || m.senderRoomId || '').toUpperCase() !== String(sessionConfig.roomId || '').toUpperCase());
+ String(m.roomId || m.senderRoomId || '').toUpperCase() !== String(sessionConfig.roomId || '').toUpperCase());
  const map = new Map();
  localMsgs.forEach(m => { if (m && m.msgId) map.set(m.msgId, m); });
  res.messages.forEach(m => {
  if (m && m.msgId) map.set(m.msgId, { ...m, syncState: 'synced' });
  });
  if (chatHasInitialSync && incoming.length) {
-   playChatNotificationSound();
-   if ('Notification' in window && Notification.permission === 'granted' && document.hidden) {
-     try { new Notification('มีข้อความใหม่ในห้องแชท', { body: incoming[0].text || 'มีรูปภาพส่งเข้ามา' }); } catch (e) {}
-   }
+ playChatNotificationSound();
+ if ('Notification' in window && Notification.permission === 'granted' && document.hidden) {
+ try { new Notification('มีข้อความใหม่ในห้องแชท', { body: incoming[0].text || 'มีรูปภาพส่งเข้ามา' }); } catch (e) {}
+ }
  }
  chatHasInitialSync = true;
  const merged = Array.from(map.values()).sort((a, b) => String(a.createdAt || '').localeCompare(String(b.createdAt || '')));
@@ -8013,51 +8063,70 @@ ${summaryLine}` : summaryLine;
 
  // Background chat polling for incoming messages while the page is open.
  setInterval(() => {
-   if (!document.hidden && sessionConfig && sessionConfig.userCode && currentChatChannelId) {
-     pullChatMessagesFromSheet(false);
-   }
+ if (!document.hidden && sessionConfig && sessionConfig.userCode && currentChatChannelId) {
+ pullChatMessagesFromSheet(false);
+ }
  }, 15000);
 
  // Keep the chat composer above Android/iOS on-screen keyboards.
  (function setupChatKeyboardLayout() {
-   const root = document.documentElement;
-   let keyboardOpen = false;
-   const vv = window.visualViewport;
-   function updateChatKeyboardOffset() {
-     if (window.innerWidth >= 768 || !vv) {
-       root.style.setProperty('--chat-keyboard-bottom', '0px');
-       keyboardOpen = false;
-       return;
-     }
-     const covered = Math.max(0, window.innerHeight - vv.height - vv.offsetTop);
-     const nextOpen = covered > 100;
-     keyboardOpen = nextOpen;
-     root.style.setProperty('--chat-keyboard-bottom', (nextOpen ? covered : 0) + 'px');
-     if (nextOpen) {
-       const composer = document.getElementById('workChatForm');
-       const input = document.getElementById('chatMessageInput');
-       if (composer && input && document.activeElement === input) {
-         requestAnimationFrame(() => input.scrollIntoView({ block: 'nearest', behavior: 'smooth' }));
-       }
-     }
-   }
-   if (vv) {
-     vv.addEventListener('resize', updateChatKeyboardOffset);
-     vv.addEventListener('scroll', updateChatKeyboardOffset);
-   }
-   window.addEventListener('resize', updateChatKeyboardOffset);
-   document.addEventListener('focusin', e => {
-     if (e.target && (e.target.id === 'chatMessageInput' || e.target.id === 'chatRefBillInput')) {
-       setTimeout(updateChatKeyboardOffset, 80);
-     }
-   });
-   document.addEventListener('focusout', e => {
-     if (e.target && (e.target.id === 'chatMessageInput' || e.target.id === 'chatRefBillInput')) {
-       setTimeout(updateChatKeyboardOffset, 180);
-     }
-   });
-   updateChatKeyboardOffset();
+ const root = document.documentElement;
+ let keyboardOpen = false;
+ const vv = window.visualViewport;
+ function updateChatKeyboardOffset() {
+ if (window.innerWidth >= 768 || !vv) {
+ root.style.setProperty('--chat-keyboard-bottom', '0px');
+ keyboardOpen = false;
+ return;
+ }
+ const covered = Math.max(0, window.innerHeight - vv.height - vv.offsetTop);
+ const nextOpen = covered > 100;
+ keyboardOpen = nextOpen;
+ root.style.setProperty('--chat-keyboard-bottom', (nextOpen ? covered : 0) + 'px');
+ if (nextOpen) {
+ const composer = document.getElementById('workChatForm');
+ const input = document.getElementById('chatMessageInput');
+ if (composer && input && document.activeElement === input) {
+ requestAnimationFrame(() => input.scrollIntoView({ block: 'nearest', behavior: 'smooth' }));
+ }
+ }
+ }
+ if (vv) {
+ vv.addEventListener('resize', updateChatKeyboardOffset);
+ vv.addEventListener('scroll', updateChatKeyboardOffset);
+ }
+ window.addEventListener('resize', updateChatKeyboardOffset);
+ document.addEventListener('focusin', e => {
+ if (e.target && (e.target.id === 'chatMessageInput' || e.target.id === 'chatRefBillInput')) {
+ setTimeout(updateChatKeyboardOffset, 80);
+ }
+ });
+ document.addEventListener('focusout', e => {
+ if (e.target && (e.target.id === 'chatMessageInput' || e.target.id === 'chatRefBillInput')) {
+ setTimeout(updateChatKeyboardOffset, 180);
+ }
+ });
+ updateChatKeyboardOffset();
  })();
+
+
+ function openChatImageLightbox(src) {
+ if (!src) return;
+ const modal = document.getElementById('chatImageLightbox');
+ const img = document.getElementById('chatImageLightboxImg');
+ if (!modal || !img) return;
+ img.src = src;
+ modal.classList.remove('hidden');
+ modal.classList.add('flex');
+ }
+ function closeChatImageLightbox() {
+ const modal = document.getElementById('chatImageLightbox');
+ const img = document.getElementById('chatImageLightboxImg');
+ if (!modal) return;
+ modal.classList.add('hidden');
+ modal.classList.remove('flex');
+ if (img) img.src = '';
+ }
 
  document.addEventListener('DOMContentLoaded', () => {
  mountSettingsPanel();
