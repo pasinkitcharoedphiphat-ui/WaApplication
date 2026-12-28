@@ -69,40 +69,86 @@
  position: relative;
  }
 
- /* LINE-like mobile chat composer */
- @media (max-width: 767px) {
-   #tab-chat { padding-bottom: 0.75rem; }
-   #chatMessagesFeed {
-     max-height: calc(100dvh - 330px);
-     min-height: 220px;
-     padding-bottom: 1rem;
-     overscroll-behavior: contain;
-     -webkit-overflow-scrolling: touch;
-   }
-   #workChatForm.chat-composer-mobile {
-     position: fixed;
-     left: 0; right: 0;
-     bottom: var(--chat-keyboard-bottom, 0px);
-     z-index: 70;
-     margin: 0;
-     padding: 10px max(12px, env(safe-area-inset-right)) calc(10px + env(safe-area-inset-bottom)) max(12px, env(safe-area-inset-left));
-     background: rgba(255,255,255,.98);
-     border-top: 1px solid #cbd5e1;
-     box-shadow: 0 -5px 18px rgba(15,23,42,.10);
-     max-height: 48dvh;
-     overflow-y: auto;
-     overscroll-behavior: contain;
-   }
-   #workChatForm.chat-composer-mobile .grid { gap: 7px; }
-   #workChatForm.chat-composer-mobile textarea {
-     min-height: 44px; max-height: 120px; resize: none;
-     font-size: 16px; line-height: 1.45;
-   }
-   #workChatForm.chat-composer-mobile button[type="submit"] { min-height: 44px; }
-   #tab-chat { padding-bottom: 190px; }
+ /* Full-screen LINE-like chat mode (Mobile, Tablet & Desktop) */
+ body.chat-fullscreen-mode {
+ height: 100dvh;
+ overflow: hidden;
  }
- @media (min-width: 768px) {
-   #workChatForm { position: static; }
+ body.chat-fullscreen-mode footer {
+ display: none !important;
+ }
+ body.chat-fullscreen-mode main {
+ max-width: none !important;
+ width: 100% !important;
+ padding: 0 !important;
+ margin: 0 !important;
+ flex: 1 1 auto !important;
+ min-height: 0 !important;
+ display: flex !important;
+ flex-direction: column !important;
+ }
+ body.chat-fullscreen-mode #tab-chat {
+ flex: 1 1 auto !important;
+ min-height: 0 !important;
+ display: flex !important;
+ flex-direction: column !important;
+ padding: 0 !important;
+ margin: 0 !important;
+ }
+ body.chat-fullscreen-mode #tab-chat > div {
+ flex: 1 1 auto !important;
+ min-height: 0 !important;
+ display: flex !important;
+ flex-direction: column !important;
+ border-radius: 0 !important;
+ border: 0 !important;
+ box-shadow: none !important;
+ padding: 0.75rem 0.75rem 0 !important;
+ gap: 0.5rem !important;
+ }
+ body.chat-fullscreen-mode #chatMessagesFeed {
+ flex: 1 1 auto !important;
+ min-height: 0 !important;
+ max-height: none !important;
+ overflow-y: auto !important;
+ padding: 0.75rem 0.75rem 1rem !important;
+ overscroll-behavior: contain;
+ -webkit-overflow-scrolling: touch;
+ }
+ body.chat-fullscreen-mode #workChatForm {
+ flex-shrink: 0 !important;
+ position: sticky !important;
+ bottom: var(--chat-keyboard-bottom, 0px);
+ z-index: 70;
+ margin: 0 -0.75rem !important;
+ padding: 8px max(12px, env(safe-area-inset-right)) calc(10px + env(safe-area-inset-bottom)) max(12px, env(safe-area-inset-left)) !important;
+ background: rgba(255, 255, 255, 0.98) !important;
+ border-top: 1px solid #cbd5e1 !important;
+ box-shadow: 0 -4px 16px rgba(15, 23, 42, 0.08) !important;
+ }
+ #workChatForm textarea {
+ min-height: 44px;
+ max-height: 120px;
+ resize: none;
+ font-size: 16px;
+ line-height: 1.45;
+ }
+ #workChatForm button[type="submit"] {
+ min-height: 44px;
+ }
+
+ 
+ body.wa-pin-locked > :not(#waAccessGateModal):not(#toastContainer) {
+ filter: blur(8px) !important;
+ pointer-events: none !important;
+ user-select: none !important;
+ }
+ #waAccessGateModal.wa-force-open {
+ display: flex !important;
+ position: fixed !important;
+ inset: 0 !important;
+ z-index: 9999 !important;
+ background: rgba(2, 6, 23, 0.94) !important;
  }
 
  </style>
@@ -169,7 +215,7 @@
  พรแม่สารุ่งเรือง
  </p>
  <span id="headerThaiDate" class="sr-only"></span>
- <span id="bannerRoomBadge" class="sr-only">ROOM-YARD-01</span>
+ <span id="bannerRoomBadge" class="sr-only">ห้อง-1</span>
  <span id="bannerSyncStatus" class="sr-only">พร้อมใช้งาน</span>
  </div>
  </div>
@@ -1111,6 +1157,10 @@
  <select id="chatChannelSelect" onchange="switchChatChannel(this.value)"
  class="rounded-xl border-2 border-emerald-300 bg-white px-3.5 py-2 text-xs sm:text-sm font-extrabold text-emerald-950 focus:border-emerald-600 outline-none cursor-pointer">
  </select>
+ <button type="button" onclick="openCreateChatRoomModal()"
+ class="px-3.5 py-2 rounded-xl bg-amber-400 hover:bg-amber-500 text-slate-950 text-xs sm:text-sm font-extrabold cursor-pointer">
+ + สร้างห้องใหม่
+ </button>
  <button type="button" onclick="pullChatMessagesFromSheet(true)"
  class="px-3.5 py-2 rounded-xl bg-emerald-700 hover:bg-emerald-800 text-white text-xs sm:text-sm font-bold cursor-pointer">
  🔄 ซิงก์แชท
@@ -1126,20 +1176,20 @@
  <!-- LINE-like message composer: text, photo and sound controls -->
  <form id="workChatForm" onsubmit="handleWorkChatSubmit(event)" class="space-y-2 pt-1 chat-composer-mobile">
  <div id="chatImagePreviewWrap" class="hidden items-center gap-2 rounded-xl border border-emerald-200 bg-emerald-50 p-2">
-   <img id="chatImagePreview" alt="ตัวอย่างรูปภาพที่จะแนบ" class="h-16 w-16 rounded-lg object-cover border border-emerald-200">
-   <span class="flex-1 text-xs font-semibold text-emerald-900">รูปภาพที่จะแนบ</span>
-   <button type="button" onclick="clearChatImage()" class="rounded-lg px-3 py-2 text-xs font-bold text-rose-700 bg-white border border-rose-200">เอารูปออก</button>
+ <img id="chatImagePreview" alt="ตัวอย่างรูปภาพที่จะแนบ" class="h-16 w-16 rounded-lg object-cover border border-emerald-200">
+ <span class="flex-1 text-xs font-semibold text-emerald-900">รูปภาพที่จะแนบ</span>
+ <button type="button" onclick="clearChatImage()" class="rounded-lg px-3 py-2 text-xs font-bold text-rose-700 bg-white border border-rose-200">เอารูปออก</button>
  </div>
  <div class="flex gap-2 items-end">
-   <label for="chatImageInput" class="shrink-0 h-11 w-11 flex items-center justify-center rounded-xl border border-slate-300 bg-slate-100 text-xl cursor-pointer" title="แนบรูปภาพ">📷</label>
-   <input id="chatImageInput" type="file" accept="image/*" class="hidden" onchange="handleChatImageSelect(this)">
-   <textarea id="chatMessageInput" rows="2" placeholder="พิมพ์ข้อความ..."
-    class="min-w-0 flex-1 rounded-2xl border-2 border-slate-300 bg-white px-3.5 py-2.5 text-sm text-slate-900 focus:border-emerald-600 outline-none"></textarea>
-   <button type="submit" class="shrink-0 px-4 py-3 rounded-2xl bg-emerald-600 hover:bg-emerald-700 text-white text-sm font-extrabold shadow-sm cursor-pointer whitespace-nowrap">ส่ง</button>
+ <label for="chatImageInput" class="shrink-0 h-11 w-11 flex items-center justify-center rounded-xl border border-slate-300 bg-slate-100 text-xl cursor-pointer" title="แนบรูปภาพ">📷</label>
+ <input id="chatImageInput" type="file" accept="image/*" class="hidden" onchange="handleChatImageSelect(this)">
+ <textarea id="chatMessageInput" rows="2" placeholder="พิมพ์ข้อความ..."
+ class="min-w-0 flex-1 rounded-2xl border-2 border-slate-300 bg-white px-3.5 py-2.5 text-sm text-slate-900 focus:border-emerald-600 outline-none"></textarea>
+ <button type="submit" class="shrink-0 px-4 py-3 rounded-2xl bg-emerald-600 hover:bg-emerald-700 text-white text-sm font-extrabold shadow-sm cursor-pointer whitespace-nowrap">ส่ง</button>
  </div>
  <div class="flex items-center justify-between gap-2">
-   <span class="text-[11px] text-slate-500">ส่งข้อความและรูปภาพในห้องนี้</span>
-   <button type="button" id="chatSoundEnableBtn" onclick="enableChatSound()" class="rounded-lg border border-slate-200 bg-white px-3 py-1.5 text-xs font-bold text-slate-700">🔔 เปิดเสียงแจ้งเตือน</button>
+ <span class="text-[11px] text-slate-500">ส่งข้อความและรูปภาพในห้องนี้</span>
+ <button type="button" id="chatSoundEnableBtn" onclick="enableChatSound()" class="rounded-lg border border-slate-200 bg-white px-3 py-1.5 text-xs font-bold text-slate-700">🔔 เปิดเสียงแจ้งเตือน</button>
  </div>
  </form>
  </div>
@@ -1593,7 +1643,7 @@
  </button>
  </div>
  <div id="adminRoomLivePreview" class="mt-1.5 rounded-xl bg-emerald-50/90 border border-emerald-200 px-3 py-1.5 text-[11px] font-bold text-emerald-950 flex flex-wrap items-center gap-x-2 gap-y-0.5">
- <span>ลาน: YARD-01</span>
+ <span>ห้อง: ห้อง-1</span>
  <span>•</span>
  <span>รหัส: -</span>
  <span>•</span>
@@ -1695,10 +1745,17 @@
  </div>
  </div>
 
- <div class="rounded-2xl bg-emerald-50 border border-emerald-200 p-3.5 space-y-2">
- <div class="font-extrabold text-emerald-900 text-sm">4. Google Apps Script URL (ฝังในแอปแล้ว)</div>
- <div class="text-[11px] text-emerald-800 break-all font-mono">https://script.google.com/macros/s/AKfycbwOtapOa7ZQzKzl9O-4aFQ3UWd22v2MxyF2_FlsjGHMD2GAQNp3ZAHufVzxgRzxbs_eBQ/exec</div>
- <div class="text-[11px] font-semibold text-emerald-700">แอปจะใช้ URL นี้อัตโนมัติ ไม่ต้องกรอกหรือบันทึกใหม่เมื่อย้ายไป GitHub Pages / Hosting</div>
+ <div class="rounded-2xl bg-slate-50 border border-slate-200 p-3.5 space-y-2.5">
+ <label for="authWebAppUrlInput" class="block font-bold text-slate-700">4. Web App URL (Google Apps Script)</label>
+ <input type="url" id="authWebAppUrlInput"
+ class="w-full rounded-xl border border-slate-300 bg-white px-3.5 py-2.5 text-xs font-mono text-slate-800 focus:border-emerald-600 outline-none" />
+ <div class="flex flex-wrap items-center justify-between gap-2">
+ <span id="webAppUrlStatusBadge" class="text-[11px] font-semibold text-slate-500">บันทึกลิงก์แยกจากรหัสผ่าน</span>
+ <button type="button" onclick="saveWebAppUrlOnly()"
+ class="px-4 py-2 rounded-xl bg-sky-700 hover:bg-sky-800 text-white text-xs font-extrabold cursor-pointer transition flex items-center gap-1.5">
+ <span>🔗</span>
+ <span>บันทึก URL</span>
+ </button>
  </div>
  </div>
 
@@ -1752,7 +1809,7 @@
  <div class="bg-emerald-900 text-white px-5 py-4 flex flex-wrap items-center justify-between gap-2">
  <div>
  <h3 class="text-sm sm:text-base font-extrabold">🎛️ แผงควบคุม 30 ลานรับซื้อ &amp; สั่งล็อกรายบัญชี</h3>
- <p class="text-[11px] text-emerald-200">แยกห้องข้อมูลขาดจากกัน (ROOM-YARD-01 ถึง ROOM-YARD-30) • กดล็อก/ปลดล็อกได้ทันที</p>
+ <p class="text-[11px] text-emerald-200">แยกห้องข้อมูลขาดจากกัน (ห้อง-1 ถึง ROOM-YARD-30) • กดล็อก/ปลดล็อกได้ทันที</p>
  </div>
  <div class="flex items-center gap-2">
  <button type="button" onclick="openRouteGroupModal()"
@@ -1774,7 +1831,7 @@
  <div class="flex flex-wrap items-center justify-between gap-2 bg-amber-50 border border-amber-200 rounded-2xl p-3">
  <div>
  <span class="font-extrabold text-amber-950">ห้องข้อมูลที่กำลังเปิดดู/แก้ไข:</span>
- <strong id="fleetCurrentRoomLabel" class="text-emerald-800 font-mono ml-1">ROOM-YARD-01</strong>
+ <strong id="fleetCurrentRoomLabel" class="text-emerald-800 font-mono ml-1">ห้อง-1</strong>
  </div>
  <div class="text-[11px] text-amber-900">
  กด <strong>"ดูข้อมูลลานนี้"</strong> เพื่อสลับดูข้อมูลของแต่ละลานโดยไม่ปนกับลานอื่น
@@ -1885,6 +1942,42 @@
  </div>
  </div>
 
+
+ <!-- Lightbox modal for viewing chat images in-app (avoids about:blank on data:image URLs) -->
+ <div id="chatImageLightbox" class="fixed inset-0 z-[150] hidden items-center justify-center bg-slate-950/90 p-3 sm:p-6" onclick="if(event.target===this) closeChatImageLightbox()">
+ <div class="relative max-w-5xl w-full max-h-[92dvh] flex flex-col items-center justify-center gap-3">
+ <button type="button" onclick="closeChatImageLightbox()" class="self-end px-4 py-2 rounded-xl bg-white/95 hover:bg-white text-slate-900 text-sm font-extrabold shadow-lg cursor-pointer">✕ ปิดรูป</button>
+ <img id="chatImageLightboxImg" alt="ภาพขยายในห้องแชท" class="max-w-full max-h-[82dvh] rounded-2xl border border-white/20 object-contain bg-white shadow-2xl" />
+ </div>
+ </div>
+
+ <!-- Modal: สร้างห้องแชทใหม่ -->
+ <div id="createChatRoomModal" class="fixed inset-0 z-[145] hidden items-center justify-center bg-slate-950/65 backdrop-blur-xs p-4">
+ <div class="bg-white rounded-3xl max-w-md w-full p-6 shadow-2xl border-2 border-emerald-400 space-y-4">
+ <div class="flex items-center justify-between border-b border-slate-100 pb-3">
+ <div>
+ <h3 class="text-lg font-extrabold text-slate-900">💬 สร้างห้องแชทใหม่</h3>
+ <p class="text-xs text-slate-500">สร้างห้องแยกตามสายหรือกลุ่มงาน แล้วแชร์ร่วมกันในระบบ</p>
+ </div>
+ <button type="button" onclick="closeModal('createChatRoomModal')"
+ class="w-8 h-8 rounded-full bg-slate-100 hover:bg-slate-200 text-slate-600 font-bold flex items-center justify-center cursor-pointer">✕</button>
+ </div>
+ <form onsubmit="submitCreateChatRoom(event)" class="space-y-3">
+ <div>
+ <label for="newChatRoomNameInput" class="block text-xs font-bold text-slate-700 mb-1">ชื่อห้องแชท *</label>
+ <input type="text" id="newChatRoomNameInput" required placeholder="เช่น สายภาคเหนือ, ทีมรถพ่วง, ลานรับซื้อ"
+ class="w-full rounded-xl border-2 border-slate-300 px-3.5 py-2.5 text-sm font-bold text-slate-900 focus:border-emerald-600 outline-none" />
+ </div>
+ <div class="flex justify-end gap-2 pt-2">
+ <button type="button" onclick="closeModal('createChatRoomModal')"
+ class="px-4 py-2.5 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 text-sm font-semibold cursor-pointer">ยกเลิก</button>
+ <button type="submit"
+ class="px-5 py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-sm font-extrabold cursor-pointer">สร้างห้อง</button>
+ </div>
+ </form>
+ </div>
+ </div>
+
  <!-- Toast Container -->
  <div id="toastContainer" class="fixed bottom-4 right-4 z-[120] flex flex-col gap-2 max-w-sm w-full pointer-events-none px-4 sm:px-0"></div>
 
@@ -1953,8 +2046,8 @@
  const BOUND_USER_KEY = 'sia_bank_rubber_yard_bound_code_v1';
  const NAME_OVERRIDES_KEY = 'sia_bank_rubber_yard_name_overrides_v1';
  const LOCK_OVERRIDES_KEY = 'sia_bank_rubber_yard_lock_overrides_v1';
- const EMBEDDED_WEB_APP_URL = 'https://script.google.com/macros/s/AKfycbwOtapOa7ZQzKzl9O-4aFQ3UWd22v2MxyF2_FlsjGHMD2GAQNp3ZAHufVzxgRzxbs_eBQ/exec';
- const DEFAULT_WEB_APP_URL = 'https://script.google.com/macros/s/AKfycbwOtapOa7ZQzKzl9O-4aFQ3UWd22v2MxyF2_FlsjGHMD2GAQNp3ZAHufVzxgRzxbs_eBQ/exec';
+ const EMBEDDED_WEB_APP_URL = 'https://script.google.com/macros/s/AKfycbzvRu9tE-lCPqMsEJFA4XGEyvJ3p_4Y_2mBvaz8D1yb_fDdG6z2R0PALwfmvzhlTzVcww/exec';
+ const DEFAULT_WEB_APP_URL = 'https://script.google.com/macros/s/AKfycbzvRu9tE-lCPqMsEJFA4XGEyvJ3p_4Y_2mBvaz8D1yb_fDdG6z2R0PALwfmvzhlTzVcww/exec';
 
  function createEmptyData() {
  return {
@@ -2077,12 +2170,21 @@
  };
  }
 
- function normalizeRoomId(roomId, fallbackCode = 'YARD-01') {
- const clean = String(roomId || '').trim().toUpperCase();
- if (/^ROOM-YARD-\d{2}$/.test(clean)) return clean;
- const m = String(fallbackCode || '').match(/(\d+)$/);
- const num = m ? String(Math.min(30, Math.max(1, parseInt(m[1], 10)))).padStart(2, '0') : '01';
- return `ROOM-YARD-${num}`;
+ function normalizeRoomId(roomId, fallbackCode = 'ห้อง-1') {
+ const raw = String(roomId || '').trim();
+ const mThai = raw.match(/^ห้อง-(\d{1,2})$/);
+ if (mThai) {
+ const n = Math.min(30, Math.max(1, parseInt(mThai[1], 10)));
+ return `ห้อง-${n}`;
+ }
+ const mYard = raw.match(/^ROOM-YARD-0?(\d{1,2})$/i);
+ if (mYard) {
+ const n = Math.min(30, Math.max(1, parseInt(mYard[1], 10)));
+ return `ห้อง-${n}`;
+ }
+ const m = String(fallbackCode || '').match(/(\d+)/);
+ const num = m ? Math.min(30, Math.max(1, parseInt(m[1], 10))) : 1;
+ return `ห้อง-${num}`;
  }
 
  function loadSession() {
@@ -2106,14 +2208,13 @@
  userCode: 'WA-ADMIN',
  role: 'admin',
  name: 'ผู้ดูแลระบบ',
- roomId: 'ROOM-YARD-01',
+ roomId: 'ห้อง-1',
  webAppUrl: EMBEDDED_WEB_APP_URL
  };
  }
 
  function saveSession() {
  try {
- sessionConfig.webAppUrl = EMBEDDED_WEB_APP_URL;
  localStorage.setItem(SESSION_STORAGE_KEY, JSON.stringify(sessionConfig));
  } catch (e) {}
  }
@@ -2170,13 +2271,13 @@
  function buildDefault30Yards() {
  const list = [];
  for (let i = 1; i <= 30; i++) {
- const num = String(i).padStart(2, '0');
- const code = `YARD-${num}`;
+ const roomId = `ห้อง-${i}`;
  list.push({
- userCode: code,
- name: `ลานยางที่ ${num}`,
+ slotNo: i,
+ userCode: roomId,
+ name: '',
  status: 'active',
- roomId: `ROOM-YARD-${num}`
+ roomId: roomId
  });
  }
  return list;
@@ -2293,7 +2394,7 @@
  }
  }
 
-  let activeStateRoomId = normalizeRoomId(sessionConfig.roomId, sessionConfig.userCode);
+ let activeStateRoomId = normalizeRoomId(sessionConfig.roomId, sessionConfig.userCode);
  let saveEpoch = 0;
  let state = loadRoomState(sessionConfig.roomId);
  let currentWeighMode = 'direct';
@@ -2388,7 +2489,7 @@
 
  function callAppsScriptJSONP(queryObj) {
  return new Promise((resolve, reject) => {
- const urlBase = String(sessionConfig.webAppUrl || EMBEDDED_WEB_APP_URL || '').trim() || EMBEDDED_WEB_APP_URL;
+ const urlBase = EMBEDDED_WEB_APP_URL;
  if (!urlBase) {
  reject(new Error('ยังไม่ได้ตั้งค่า Web App URL'));
  return;
@@ -2537,7 +2638,7 @@
  const targetRoom = normalizeRoomId(sessionConfig.roomId, sessionConfig.userCode);
  if (activeStateRoomId && activeStateRoomId !== targetRoom) return;
  const myEpoch = ++saveEpoch;
- const urlBase = String(sessionConfig.webAppUrl || EMBEDDED_WEB_APP_URL || '').trim() || EMBEDDED_WEB_APP_URL;
+ const urlBase = EMBEDDED_WEB_APP_URL;
  if (!urlBase) {
  setSyncUI('บันทึกในเครื่องแล้ว', true);
  return;
@@ -2580,7 +2681,7 @@
 
  async function checkLockAndSync(showToastNotice = false, forcePull = false) {
  if (isSyncingNow || simTestRunning) return;
- const urlBase = String(sessionConfig.webAppUrl || EMBEDDED_WEB_APP_URL || '').trim() || EMBEDDED_WEB_APP_URL;
+ const urlBase = EMBEDDED_WEB_APP_URL;
 
  const lockMap = loadLockOverrides();
  const localLockStatus = lockMap[sessionConfig.userCode];
@@ -2722,7 +2823,7 @@
  function getSlotSummaryText(slot) {
  const cleanSlot = Math.max(1, Math.min(30, parseInt(slot, 10) || 1));
  const num = String(cleanSlot).padStart(2, '0');
- const code = `YARD-${num}`;
+ const code = `ห้อง-${slot}`;
  const pinMap = loadPinOverrides();
  const nameMap = loadNameOverrides();
  const yr = fleetYardsList.find(x => x.userCode === code);
@@ -2730,7 +2831,7 @@
  const vacant = isVacantYardLabel(rawName) || String(rawName || '').trim() === '';
  const nameText = vacant ? 'ว่าง' : String(rawName || '').trim();
  const pinText = vacant ? '-' : (pinMap[code] || (yr && yr.pinCode) || '-');
- return { slot: cleanSlot, code, roomId: `ROOM-YARD-${num}`, nameText, pinText, vacant };
+ return { slot: cleanSlot, code, roomId: `ห้อง-${slot}`, nameText, pinText, vacant };
  }
 
  function updateAdminRoomLivePreview(slot) {
@@ -3217,10 +3318,12 @@ function setFleetYardRouteInline(code, routeName) {
  return;
  }
  try { closeTopMenuDrawer(); } catch (e) {}
+ const urlInp = document.getElementById('authWebAppUrlInput');
  const userLbl = document.getElementById('adminCurrentUserSummary');
  const roomLbl = document.getElementById('adminCurrentRoomSummary');
+ if (urlInp) urlInp.value = EMBEDDED_WEB_APP_URL;
  if (userLbl) userLbl.textContent = 'พรแม่สารุ่งเรือง (พรแม่สา)';
- if (roomLbl) roomLbl.textContent = sessionConfig.roomId || 'ROOM-YARD-01';
+ if (roomLbl) roomLbl.textContent = sessionConfig.roomId || 'ห้อง-1';
  const m = String(sessionConfig.roomId || '').match(/(\d+)$/);
  const currentSlot = m ? parseInt(m[1], 10) : 1;
  populateAdminRoomSlotSelect(currentSlot);
@@ -3237,7 +3340,7 @@ function setFleetYardRouteInline(code, routeName) {
  }
 
 
-  function isStrictAdminSession() {
+ function isStrictAdminSession() {
  const code = String(sessionConfig.userCode || '').trim().toUpperCase();
  const role = String(sessionConfig.role || '').trim().toLowerCase();
  return role === 'admin' || code === 'WA-ADMIN' || code === 'พรแม่สา' || isAdminCodeLocal(code);
@@ -3263,7 +3366,7 @@ function setFleetYardRouteInline(code, routeName) {
 
  const slot = Math.max(1, Math.min(30, parseInt(sel ? sel.value : '1', 10) || 1));
  const num = String(slot).padStart(2, '0');
- const code = `YARD-${num}`;
+ const code = `ห้อง-${slot}`;
  const pin = (pinInp ? pinInp.value : '').trim();
  const displayName = (nameInp ? nameInp.value : '').trim();
  const yr = fleetYardsList.find(x => x.userCode === code);
@@ -3361,22 +3464,38 @@ function setFleetYardRouteInline(code, routeName) {
  }
 
  function saveWebAppUrlOnly() {
+ const urlInp = document.getElementById('authWebAppUrlInput');
+ const badge = document.getElementById('webAppUrlStatusBadge');
+ const urlVal = EMBEDDED_WEB_APP_URL;
+ if (urlInp) urlInp.value = urlVal;
  sessionConfig.webAppUrl = EMBEDDED_WEB_APP_URL;
  saveSession();
- showToast('URL ถูกฝังไว้ในแอปแล้ว ไม่ต้องตั้งค่าใหม่', 'success');
+ lastRemoteUpdatedAt = '';
+ if (badge) {
+ badge.textContent = 'อัปเดต URL แล้ว';
+ badge.className = 'text-[11px] font-bold text-emerald-700';
+ }
+ showToast('บันทึก Web App URL เรียบร้อยแล้ว (ไม่แตะรหัสผ่าน)', 'success');
+ checkLockAndSync(false);
  }
 
  async function saveAdminPinAndSync() {
  const sel = document.getElementById('adminRoomSlotSelect');
  const pinInp = document.getElementById('adminCustomPinInput');
  const nameInp = document.getElementById('adminYardLabelInput');
+ const urlInp = document.getElementById('authWebAppUrlInput');
 
  const slot = Math.max(1, Math.min(30, parseInt(sel ? sel.value : '1', 10) || 1));
  const num = String(slot).padStart(2, '0');
- const code = `YARD-${num}`;
+ const code = `ห้อง-${slot}`;
  const pin = (pinInp ? pinInp.value : '').trim();
  const displayName = (nameInp ? nameInp.value : '').trim();
- sessionConfig.webAppUrl = EMBEDDED_WEB_APP_URL;
+ const urlVal = (urlInp ? urlInp.value : '').trim();
+
+ if (urlVal) {
+ sessionConfig.webAppUrl = urlVal;
+ saveSession();
+ }
 
  savePinOverride(code, pin);
  if (displayName) {
@@ -3465,7 +3584,7 @@ function setFleetYardRouteInline(code, routeName) {
  function renderFleetTable() {
  const tbody = document.getElementById('fleetTrucksTableBody');
  const lbl = document.getElementById('fleetCurrentRoomLabel');
- if (lbl) lbl.textContent = sessionConfig.roomId || 'ROOM-YARD-01';
+ if (lbl) lbl.textContent = sessionConfig.roomId || 'ห้อง-1';
  if (!tbody) return;
 
  if (!Array.isArray(fleetYardsList) || fleetYardsList.length === 0) {
@@ -3661,7 +3780,7 @@ function setFleetYardRouteInline(code, routeName) {
  }
  showToast(`ลบข้อมูลห้อง ${targetRoom} เรียบร้อยแล้ว`, 'success');
  try {
- const urlBase = String(sessionConfig.webAppUrl || EMBEDDED_WEB_APP_URL || '').trim() || EMBEDDED_WEB_APP_URL;
+ const urlBase = EMBEDDED_WEB_APP_URL;
  if (urlBase) {
  await callAppsScriptJSONP({
  action: 'clearRoom',
@@ -3910,6 +4029,7 @@ function notifySyncPopup(direction, message, type = 'info') {
  if (tabName === 'sales') renderSalesTab();
  if (tabName === 'reports') renderReportsTab();
  if (tabName === 'dashboard') { renderDashboardTab(); refreshDashboardFromSheets(true); }
+ document.body.classList.toggle('chat-fullscreen-mode', tabName === 'chat');
  if (tabName === 'chat') { renderWorkChatTab(); pullChatMessagesFromSheet(false); }
  updateFloatingAddRoundVisibility();
  }
@@ -4276,7 +4396,7 @@ function notifySyncPopup(direction, message, type = 'info') {
  }
 
  
- function focusAndScrollInModal(el) {
+function focusAndScrollInModal(el) {
  if (!el) return;
  try { el.focus({ preventScroll: false }); } catch (e) { try { el.focus(); } catch (_) {} }
  const modal = el.closest('#editPurchaseModal');
@@ -5211,7 +5331,7 @@ function notifySyncPopup(direction, message, type = 'info') {
  closeSettingsDrawer();
  showToast(`ลบข้อมูลห้อง ${targetRoom} เรียบร้อยแล้ว`, 'success');
  try {
- const urlBase = String(sessionConfig.webAppUrl || EMBEDDED_WEB_APP_URL || '').trim() || EMBEDDED_WEB_APP_URL;
+ const urlBase = EMBEDDED_WEB_APP_URL;
  if (urlBase) {
  await callAppsScriptJSONP({
  action: 'clearRoom',
@@ -5254,7 +5374,7 @@ function notifySyncPopup(direction, message, type = 'info') {
  showToast('ล้างข้อมูลทั้งหมดเป็น 0 เรียบร้อยแล้ว', 'success');
  await pushCurrentRoomToSheet();
  try {
- const urlBase = String(sessionConfig.webAppUrl || EMBEDDED_WEB_APP_URL || '').trim() || EMBEDDED_WEB_APP_URL;
+ const urlBase = EMBEDDED_WEB_APP_URL;
  if (urlBase) {
  await callAppsScriptJSONP({
  action: 'clearAllRooms',
@@ -6575,11 +6695,8 @@ function notifySyncPopup(direction, message, type = 'info') {
  return;
  }
  } catch (e) {
- // หากเชื่อมต่อชีตไม่ได้ ให้ตรวจรหัสเดิมในเครื่องก่อน
- if (!isValidAdminPin(oldPin)) {
- showToast('ยืนยันรหัสผ่านเดิมไม่ถูกต้อง', 'error');
+ showToast('เชื่อมต่อ Google Apps Script ไม่ได้ จึงยังเปลี่ยนรหัสผ่านไม่ได้ กรุณาลองใหม่', 'error');
  return;
- }
  }
 
  try {
@@ -6610,18 +6727,29 @@ function notifySyncPopup(direction, message, type = 'info') {
 
  function showAccessGate() {
  const modal = document.getElementById('waAccessGateModal');
+ document.body.classList.add('wa-pin-locked');
  if (modal) {
  modal.classList.remove('hidden');
  modal.classList.add('flex');
+ modal.classList.add('wa-force-open');
+ modal.style.display = 'flex';
  }
  }
 
+ let waPinVerifiedThisSession = false;
  function hideAccessGate() {
+ if (!waPinVerifiedThisSession) {
+ showAccessGate();
+ return;
+ }
  const modal = document.getElementById('waAccessGateModal');
  if (modal) {
  modal.classList.add('hidden');
  modal.classList.remove('flex');
+ modal.classList.remove('wa-force-open');
+ modal.style.display = 'none';
  }
+ document.body.classList.remove('wa-pin-locked');
  }
 
  async function submitWaAccessGate(event) {
@@ -6639,6 +6767,7 @@ function notifySyncPopup(direction, message, type = 'info') {
  if (btn) { btn.disabled = true; btn.textContent = 'กำลังตรวจสอบรหัส...'; }
 
  try {
+ // ใช้ URL ที่ฝังมากับไฟล์ HTML เสมอ ไม่พึ่ง URL เก่าที่ค้างใน localStorage
  sessionConfig.webAppUrl = EMBEDDED_WEB_APP_URL;
  const res = await callAppsScriptJSONP({
  action: 'verifyLogin',
@@ -6646,44 +6775,27 @@ function notifySyncPopup(direction, message, type = 'info') {
  deviceId: getOrCreateDeviceId()
  });
 
+ // ห้ามอนุญาตเข้าแบบออฟไลน์หรือใช้ PIN ที่เก็บในเครื่องแทนผลจากเซิร์ฟเวอร์
  if (!res || !res.ok) {
- if (isValidAdminPin(pin)) {
- sessionConfig.userCode = 'พรแม่สา';
- sessionConfig.role = 'admin';
- sessionConfig.name = 'พรแม่สารุ่งเรือง';
- sessionConfig.roomId = 'ROOM-YARD-01';
- sessionConfig.pin = pin;
- sessionAdminPin = pin;
- saveSession();
- hideAccessGate();
- updateHeaderAccountAndRoom();
- state = loadRoomState(sessionConfig.roomId);
- renderAllUI();
- showToast('เข้าใช้งานโหมดผู้ดูแล (พรแม่สา) สำเร็จ', 'success');
- return;
- }
  const msg = res && res.error === 'USER_LOCKED'
  ? 'บัญชีนี้ถูกผู้ดูแลระงับการใช้งานชั่วคราว (LOCKED)'
- : 'รหัสผ่านไม่ถูกต้อง หรือยังไม่ได้ตั้งค่าใน Users30';
+ : res && res.error === 'INVALID_PIN'
+ ? 'รหัสผ่านไม่ถูกต้อง กรุณาตรวจสอบ PIN อีกครั้ง'
+ : `ตรวจสอบรหัสผ่านไม่สำเร็จ (${(res && res.error) || 'NO_SERVER_RESPONSE'})`;
  if (errEl) { errEl.textContent = msg; errEl.classList.remove('hidden'); }
  return;
  }
 
- const customAdminPin = localStorage.getItem(ADMIN_PIN_KEY);
- if (customAdminPin && String(res.role || '').toLowerCase() === 'admin' && pin !== String(customAdminPin).trim()) {
- if (errEl) { errEl.textContent = 'รหัสผ่านแอดมินเดิมถูกยกเลิกแล้ว กรุณาใช้รหัสผ่านใหม่'; errEl.classList.remove('hidden'); }
- return;
- }
- sessionConfig.userCode = String(res.userCode || 'YARD-01').toUpperCase();
+ sessionConfig.userCode = String(res.userCode || '').trim();
  sessionConfig.role = String(res.role || 'member').toLowerCase();
  sessionConfig.name = String(res.displayName || '').trim();
  sessionConfig.roomId = normalizeRoomId(res.roomId, sessionConfig.userCode);
  sessionConfig.pin = pin;
- if (sessionConfig.role === 'admin' || isAdminCodeLocal(sessionConfig.userCode)) {
- sessionAdminPin = pin;
- }
+ sessionConfig.webAppUrl = EMBEDDED_WEB_APP_URL;
+ if (sessionConfig.role === 'admin') sessionAdminPin = pin;
  saveSession();
  lastRemoteUpdatedAt = '';
+ waPinVerifiedThisSession = true;
 
  hideAccessGate();
  updateHeaderAccountAndRoom();
@@ -6695,20 +6807,9 @@ function notifySyncPopup(direction, message, type = 'info') {
  startContinuousSheetPull();
  await checkLockAndSync(true, true);
  } catch (e) {
- if (isValidAdminPin(pin)) {
- sessionConfig.userCode = 'พรแม่สา';
- sessionConfig.role = 'admin';
- sessionConfig.name = 'พรแม่สารุ่งเรือง';
- sessionConfig.roomId = 'ROOM-YARD-01';
- sessionConfig.pin = pin;
- sessionAdminPin = pin;
- saveSession();
- hideAccessGate();
- updateHeaderAccountAndRoom();
- renderAllUI();
- showToast('เข้าใช้งานโหมดผู้ดูแล (ออฟไลน์ชั่วคราว)', 'info');
- } else {
- if (errEl) { errEl.textContent = 'เชื่อมต่อ Google Sheets ไม่ได้ กรุณาตรวจอินเทอร์เน็ตแล้วลองใหม่'; errEl.classList.remove('hidden'); }
+ if (errEl) {
+ errEl.textContent = 'เชื่อมต่อ Google Sheets ไม่ได้ กรุณาตรวจสอบอินเทอร์เน็ตและการตั้งค่า Web App แล้วลองใหม่';
+ errEl.classList.remove('hidden');
  }
  } finally {
  if (btn) { btn.disabled = false; btn.textContent = 'เข้าใช้งาน'; }
@@ -6889,8 +6990,8 @@ let sheetPullIntervalId = null;
 
 
  /* =========================================================
-    DASHBOARD LOGIC (แสดงเฉพาะลานที่มีข้อมูลเท่านั้น)
-    ========================================================= */
+ DASHBOARD LOGIC (แสดงเฉพาะลานที่มีข้อมูลเท่านั้น)
+ ========================================================= */
  let dashboardRemotePayloads = {};
  let currentDashRouteFilter = 'ALL';
 
@@ -7168,8 +7269,8 @@ let sheetPullIntervalId = null;
 
 
  /* =========================================================
-    LIVE STREAMING TEST MODE (Human-Like Form Typing + 12 Rooms Local-Only)
-    ========================================================= */
+ LIVE STREAMING TEST MODE (Human-Like Form Typing + 12 Rooms Local-Only)
+ ========================================================= */
  let simTestTimerId = null;
  let simTestLoopRunning = false;
  let simTestBackupByRoom = {};
@@ -7275,7 +7376,7 @@ function syncSimTestButtonsUI() {
 
  const roomIdx = ((simTestStep - 1) % SIM_ROOM_COUNT) + 1;
  const roomNum = String(roomIdx).padStart(2, '0');
- const targetRoomId = `ROOM-YARD-${roomNum}`;
+ const targetRoomId = `ห้อง-${roomIdx}`;
  const yardCode = `YARD-${roomNum}`;
 
  const monthOffset = (simTestStep - 1) % 6;
@@ -7541,7 +7642,7 @@ function syncSimTestButtonsUI() {
  simTestBackupActiveRoomId = normalizeRoomId(sessionConfig.roomId, sessionConfig.userCode);
  simTestBackupByRoom = {};
  for (let i = 1; i <= SIM_ROOM_COUNT; i++) {
- const rid = `ROOM-YARD-${String(i).padStart(2, '0')}`;
+ const rid = `ห้อง-${i}`;
  try {
  const raw = localStorage.getItem(ROOM_STORAGE_PREFIX + rid);
  simTestBackupByRoom[rid] = raw ? JSON.parse(raw) : createEmptyData();
@@ -7573,7 +7674,7 @@ function syncSimTestButtonsUI() {
  simTestRunning = false;
 
  for (let i = 1; i <= SIM_ROOM_COUNT; i++) {
- const rid = `ROOM-YARD-${String(i).padStart(2, '0')}`;
+ const rid = `ห้อง-${i}`;
  const restored = simTestBackupByRoom[rid] ? parseYardDataObject(simTestBackupByRoom[rid]) : createEmptyData();
  try { localStorage.setItem(ROOM_STORAGE_PREFIX + rid, JSON.stringify(restored)); } catch (e) {}
  delete dashboardRemotePayloads[rid];
@@ -7600,8 +7701,8 @@ function syncSimTestButtonsUI() {
 
 
  /* =========================================================
-    WORK CHAT (ห้องรวมส่งงาน + ห้องแยกตามสาย)
-    ========================================================= */
+ WORK CHAT (ห้องรวมส่งงาน + ห้องแยกตามสาย)
+ ========================================================= */
  const WORK_CHAT_STORAGE_PREFIX = 'pornmaesa_work_chat_v1_';
  const SHARED_WORK_CHANNEL = 'ROOM-SHARED-WORK';
  let currentChatChannelId = SHARED_WORK_CHANNEL;
@@ -7647,7 +7748,72 @@ function syncSimTestButtonsUI() {
  list.push({ id: cid, label: /^สาย/.test(clean) ? clean : `สาย: ${clean}`, shortLabel: clean });
  }
  });
+ try {
+ const customRooms = JSON.parse(localStorage.getItem('pornmaesa_custom_chat_rooms_v1') || '[]');
+ if (Array.isArray(customRooms)) {
+ customRooms.forEach(r => {
+ if (r && r.id && !seen.has(r.id)) {
+ seen.add(r.id);
+ list.push({ id: r.id, label: r.label || r.id, shortLabel: r.label || r.id });
+ }
+ });
+ }
+ } catch (e) {}
  return list;
+ }
+
+ function openCreateChatRoomModal() {
+ const inp = document.getElementById('newChatRoomNameInput');
+ if (inp) inp.value = '';
+ openModal('createChatRoomModal');
+ setTimeout(() => inp && inp.focus(), 80);
+ }
+
+ function submitCreateChatRoom(event) {
+ event.preventDefault();
+ const inp = document.getElementById('newChatRoomNameInput');
+ const rawName = (inp ? inp.value : '').trim();
+ if (!rawName) return;
+ const clean = rawName.replace(/^สาย[:\s]*/i, '').trim() || rawName;
+ const id = 'ROOM-CUSTOM-' + clean.toLowerCase().replace(/[^a-z0-9ก-๙]+/gi, '-').replace(/^-|-$/g, '') + '-' + Date.now().toString(36).slice(-4);
+ let customRooms = [];
+ try { customRooms = JSON.parse(localStorage.getItem('pornmaesa_custom_chat_rooms_v1') || '[]') || []; } catch (e) {}
+ if (!Array.isArray(customRooms)) customRooms = [];
+ customRooms.push({ id, label: /^สาย/.test(rawName) ? rawName : `ห้อง: ${rawName}` });
+ try { localStorage.setItem('pornmaesa_custom_chat_rooms_v1', JSON.stringify(customRooms)); } catch (e) {}
+ closeModal('createChatRoomModal');
+ currentChatChannelId = id;
+ renderWorkChatTab();
+ showToast(`สร้างห้องแชท "${rawName}" แล้ว`, 'success');
+ }
+
+ async function uploadChatImageToDrive(dataUrl, fileName) {
+ const urlBase = EMBEDDED_WEB_APP_URL;
+ if (!urlBase || !dataUrl) return null;
+ const commaIdx = dataUrl.indexOf(',');
+ const mimeMatch = dataUrl.match(/^data:([^;]+);base64,/i);
+ const mimeType = mimeMatch ? mimeMatch[1] : 'image/jpeg';
+ const base64Data = commaIdx >= 0 ? dataUrl.slice(commaIdx + 1) : dataUrl;
+ try {
+ const resp = await fetch(urlBase, {
+ method: 'POST',
+ headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+ body: JSON.stringify({
+ action: 'chatUploadImage',
+ userCode: sessionConfig.userCode,
+ pin: sessionConfig.pin || '',
+ roomId: sessionConfig.roomId,
+ fileName: fileName || ('chat_' + Date.now() + '.jpg'),
+ mimeType,
+ base64Data
+ })
+ });
+ const json = await resp.json();
+ if (json && json.ok && json.imageUrl) {
+ return { imageUrl: String(json.imageUrl), fileId: String(json.fileId || '') };
+ }
+ } catch (e) {}
+ return null;
  }
 
  function loadChatChannelMessages(channelId) {
@@ -7727,40 +7893,48 @@ function syncSimTestButtonsUI() {
  return;
  }
 
- const myCode = String(sessionConfig.userCode || '').toUpperCase();
+ const myCode = String(sessionConfig.userCode || '').trim().toUpperCase();
+ const myName = String(sessionConfig.name || '').trim().toLowerCase();
  const myRoomId = String(sessionConfig.roomId || '').trim().toUpperCase();
  feed.innerHTML = msgs.map(m => {
- // In shared/route chats, bubble side is determined by the yard the message
- // came from, not just the login code (an admin may manage several yards).
+ // Determine bubble side: match current roomId, senderCode, or senderName
+ // so messages from the active user/yard (e.g. พรแม่สารุ่งเรือง) always stay on the right.
  const messageRoomId = String(m.roomId || m.senderRoomId || '').trim().toUpperCase();
- const isMine = messageRoomId
-   ? messageRoomId === myRoomId
-   : String(m.senderCode || '').toUpperCase() === myCode;
+ const msgSenderCode = String(m.senderCode || '').trim().toUpperCase();
+ const msgSenderName = String(m.senderName || '').trim().toLowerCase();
+ const isSameRoom = messageRoomId && messageRoomId === myRoomId;
+ const isSameCode = msgSenderCode && msgSenderCode === myCode;
+ const isSameName = myName && msgSenderName && msgSenderName === myName;
+ const isMine = isSameRoom || isSameCode || isSameName;
  const roomLabel = messageRoomId && messageRoomId !== myRoomId
-   ? `จาก ${messageRoomId}`
-   : (messageRoomId ? 'ลานนี้' : '');
+ ? `จาก ${messageRoomId}`
+ : (messageRoomId ? 'ลานนี้' : '');
  const timeText = m.createdAt ? extractHHMMFromIso(m.createdAt) || getLocalNowTimeHHMM() : getLocalNowTimeHHMM();
  const syncTag = m.syncState === 'synced'
  ? '<span class="text-emerald-700">✓ ซิงก์ชีต</span>'
  : '<span class="text-amber-700">● ในเครื่อง</span>';
  const canDelete = isStrictAdminSession() || isMine;
  const refAttr = m.refBill ? `onclick="openReceiptFromChatRef('${escapeHtml(m.refBill)}')" title="เปิดใบเสร็จ/รายการอ้างอิง"` : '';
+ const bubbleTone = isMine
+ ? 'bg-emerald-50/95 border-emerald-200 rounded-2xl rounded-tr-sm'
+ : 'bg-white border-slate-200 rounded-2xl rounded-tl-sm';
+ const metaRow = `
+ <div class="flex items-center gap-1.5 text-[11px] text-slate-500 tabular-nums ${isMine ? 'justify-end' : 'justify-start'} px-1">
+ <span class="text-sm sm:text-base font-extrabold text-slate-900">${escapeHtml(m.senderName || m.senderCode || 'ผู้ส่ง')}</span>
+ <span>·</span>
+ <span>${escapeHtml(timeText)} น.</span>
+ <span>·</span>
+ ${syncTag}
+ ${m.refBill ? `<button type="button" ${refAttr} class="font-mono text-[10px] bg-amber-100 hover:bg-amber-200 text-amber-900 px-1.5 py-0.5 rounded font-bold cursor-pointer">${escapeHtml(m.refBill)}</button>` : ''}
+ ${canDelete ? `<button type="button" onclick="deleteWorkChatMessage('${escapeHtml(m.msgId)}')" class="text-rose-600 hover:text-rose-800 font-bold cursor-pointer" title="ลบข้อความ">ลบ</button>` : ''}
+ </div>`;
  return `
- <div class="rounded-2xl p-3.5 border ${isMine ? 'bg-emerald-50/90 border-emerald-200 ml-auto max-w-[92%] sm:max-w-[78%]' : 'bg-white border-slate-200 mr-auto max-w-[92%] sm:max-w-[78%]'} space-y-1.5 shadow-2xs">
- <div class="flex flex-wrap items-center justify-between gap-2 text-xs">
- <div class="flex items-center gap-1.5 flex-wrap">
- <span class="font-extrabold text-slate-900">${escapeHtml(m.senderName || m.senderCode || 'ผู้ส่ง')}</span>
- ${roomLabel ? `<span class="px-2 py-0.5 rounded-md ${isMine ? 'bg-emerald-100 text-emerald-900' : 'bg-sky-100 text-sky-900'} font-bold text-[11px]">${escapeHtml(roomLabel)}</span>` : ''}
- <span class="px-2 py-0.5 rounded-md bg-emerald-100 text-emerald-900 font-bold text-[11px]">${escapeHtml(m.category || 'ส่งงาน')}</span>
- ${m.refBill ? `<button type="button" ${refAttr} class="font-mono text-[11px] bg-amber-100 hover:bg-amber-200 text-amber-900 px-2 py-0.5 rounded-md font-bold cursor-pointer">${escapeHtml(m.refBill)}</button>` : ''}
+ <div class="flex flex-col gap-1 ${isMine ? 'items-end' : 'items-start'}">
+ ${metaRow}
+ <div class="inline-block w-fit max-w-[82%] sm:max-w-[68%] px-3.5 py-2.5 border ${bubbleTone} shadow-2xs">
+ ${m.text ? `<div class="text-base sm:text-lg font-medium text-slate-900 whitespace-pre-line leading-snug break-words">${escapeHtml(m.text || '')}</div>` : ''}
+ ${(() => { const imgSrc = String(m.imageUrl || m.imageData || '').trim(); return (imgSrc.startsWith('https://') || imgSrc.startsWith('http://') || imgSrc.startsWith('data:image/')) ? `<img src="${escapeHtml(imgSrc)}" alt="รูปภาพที่แนบในแชท" loading="lazy" class="${m.text ? 'mt-2' : ''} max-w-full max-h-72 rounded-xl border border-slate-200 object-contain cursor-zoom-in" onclick="openChatImageLightbox(this.src)">` : ''; })()}
  </div>
- <div class="flex items-center gap-2">
- <span class="text-[11px] text-slate-500 tabular-nums">${escapeHtml(timeText)} น. · ${syncTag}</span>
- ${canDelete ? `<button type="button" onclick="deleteWorkChatMessage('${escapeHtml(m.msgId)}')" class="text-[11px] text-rose-600 hover:text-rose-800 font-bold cursor-pointer" title="ลบข้อความ">ลบ</button>` : ''}
- </div>
- </div>
- ${m.text ? `<div class="text-sm text-slate-800 whitespace-pre-line leading-relaxed">${escapeHtml(m.text || '')}</div>` : ''}
- ${String(m.imageData || '').startsWith('data:image/') ? `<img src="${m.imageData}" alt="รูปภาพที่แนบในแชท" loading="lazy" class="mt-2 max-w-full max-h-72 rounded-xl border border-slate-200 object-contain cursor-zoom-in" onclick="window.open(this.src,'_blank')">` : ''}
  </div>
  `;
  }).join('');
@@ -7814,7 +7988,7 @@ ${summaryLine}` : summaryLine;
  await callAppsScriptJSONP({
  action: 'chatDelete',
  userCode: sessionConfig.userCode,
- pin: sessionConfig.pin || '',
+ pin: getEffectiveAdminPin() || sessionConfig.pin || '',
  channelId: cid,
  msgId
  });
@@ -7828,74 +8002,74 @@ ${summaryLine}` : summaryLine;
  let chatSoundEnabled = false;
  let chatHasInitialSync = false;
  function playChatNotificationSound() {
-   if (!chatSoundEnabled) return;
-   try {
-     const Ctx = window.AudioContext || window.webkitAudioContext;
-     if (!Ctx) return;
-     chatAudioContext = chatAudioContext || new Ctx();
-     if (chatAudioContext.state === 'suspended') chatAudioContext.resume();
-     const now = chatAudioContext.currentTime;
-     [0, 0.18].forEach((delay, i) => {
-       const osc = chatAudioContext.createOscillator();
-       const gain = chatAudioContext.createGain();
-       osc.type = 'sine';
-       osc.frequency.value = i ? 1046.5 : 784;
-       gain.gain.setValueAtTime(0.0001, now + delay);
-       gain.gain.exponentialRampToValueAtTime(0.16, now + delay + 0.018);
-       gain.gain.exponentialRampToValueAtTime(0.0001, now + delay + 0.13);
-       osc.connect(gain); gain.connect(chatAudioContext.destination);
-       osc.start(now + delay); osc.stop(now + delay + 0.15);
-     });
-   } catch (e) {}
+ if (!chatSoundEnabled) return;
+ try {
+ const Ctx = window.AudioContext || window.webkitAudioContext;
+ if (!Ctx) return;
+ chatAudioContext = chatAudioContext || new Ctx();
+ if (chatAudioContext.state === 'suspended') chatAudioContext.resume();
+ const now = chatAudioContext.currentTime;
+ [0, 0.18].forEach((delay, i) => {
+ const osc = chatAudioContext.createOscillator();
+ const gain = chatAudioContext.createGain();
+ osc.type = 'sine';
+ osc.frequency.value = i ? 1046.5 : 784;
+ gain.gain.setValueAtTime(0.0001, now + delay);
+ gain.gain.exponentialRampToValueAtTime(0.16, now + delay + 0.018);
+ gain.gain.exponentialRampToValueAtTime(0.0001, now + delay + 0.13);
+ osc.connect(gain); gain.connect(chatAudioContext.destination);
+ osc.start(now + delay); osc.stop(now + delay + 0.15);
+ });
+ } catch (e) {}
  }
  async function enableChatSound() {
-   try {
-     const Ctx = window.AudioContext || window.webkitAudioContext;
-     if (Ctx) {
-       chatAudioContext = chatAudioContext || new Ctx();
-       await chatAudioContext.resume();
-       chatSoundEnabled = true;
-       playChatNotificationSound();
-       const btn = document.getElementById('chatSoundEnableBtn');
-       if (btn) btn.textContent = '🔔 เสียงแจ้งเตือนเปิดอยู่';
-       if ('Notification' in window && Notification.permission === 'default') {
-         try { await Notification.requestPermission(); } catch (e) {}
-       }
-       showToast('เปิดเสียงแจ้งเตือนแล้ว', 'success');
-     } else showToast('อุปกรณ์นี้ไม่รองรับเสียงแจ้งเตือนในเบราว์เซอร์', 'info');
-   } catch (e) { showToast('กรุณาแตะเปิดเสียงอีกครั้ง', 'info'); }
+ try {
+ const Ctx = window.AudioContext || window.webkitAudioContext;
+ if (Ctx) {
+ chatAudioContext = chatAudioContext || new Ctx();
+ await chatAudioContext.resume();
+ chatSoundEnabled = true;
+ playChatNotificationSound();
+ const btn = document.getElementById('chatSoundEnableBtn');
+ if (btn) btn.textContent = '🔔 เสียงแจ้งเตือนเปิดอยู่';
+ if ('Notification' in window && Notification.permission === 'default') {
+ try { await Notification.requestPermission(); } catch (e) {}
+ }
+ showToast('เปิดเสียงแจ้งเตือนแล้ว', 'success');
+ } else showToast('อุปกรณ์นี้ไม่รองรับเสียงแจ้งเตือนในเบราว์เซอร์', 'info');
+ } catch (e) { showToast('กรุณาแตะเปิดเสียงอีกครั้ง', 'info'); }
  }
  let pendingChatImageData = '';
  function clearChatImage() {
-   pendingChatImageData = '';
-   const input = document.getElementById('chatImageInput');
-   const wrap = document.getElementById('chatImagePreviewWrap');
-   if (input) input.value = '';
-   if (wrap) { wrap.classList.add('hidden'); wrap.classList.remove('flex'); }
+ pendingChatImageData = '';
+ const input = document.getElementById('chatImageInput');
+ const wrap = document.getElementById('chatImagePreviewWrap');
+ if (input) input.value = '';
+ if (wrap) { wrap.classList.add('hidden'); wrap.classList.remove('flex'); }
  }
  function handleChatImageSelect(input) {
-   const file = input && input.files && input.files[0];
-   if (!file) return;
-   if (!file.type.startsWith('image/')) { showToast('กรุณาเลือกไฟล์รูปภาพ', 'info'); input.value=''; return; }
-   if (file.size > 12 * 1024 * 1024) { showToast('รูปภาพต้องมีขนาดไม่เกิน 12 MB', 'info'); input.value=''; return; }
-   const reader = new FileReader();
-   reader.onload = () => {
-     const img = new Image();
-     img.onload = () => {
-       const max = 640, scale = Math.min(1, max / Math.max(img.width, img.height));
-       const canvas = document.createElement('canvas');
-       canvas.width = Math.max(1, Math.round(img.width * scale));
-       canvas.height = Math.max(1, Math.round(img.height * scale));
-       canvas.getContext('2d').drawImage(img, 0, 0, canvas.width, canvas.height);
-       pendingChatImageData = canvas.toDataURL('image/jpeg', 0.48);
-       const preview = document.getElementById('chatImagePreview');
-       const wrap = document.getElementById('chatImagePreviewWrap');
-       if (preview) preview.src = pendingChatImageData;
-       if (wrap) { wrap.classList.remove('hidden'); wrap.classList.add('flex'); }
-     };
-     img.src = String(reader.result || '');
-   };
-   reader.readAsDataURL(file);
+ const file = input && input.files && input.files[0];
+ if (!file) return;
+ if (!file.type.startsWith('image/')) { showToast('กรุณาเลือกไฟล์รูปภาพ', 'info'); input.value=''; return; }
+ if (file.size > 12 * 1024 * 1024) { showToast('รูปภาพต้องมีขนาดไม่เกิน 12 MB', 'info'); input.value=''; return; }
+ const reader = new FileReader();
+ reader.onload = () => {
+ const img = new Image();
+ img.onload = () => {
+ const max = 1280, scale = Math.min(1, max / Math.max(img.width, img.height));
+ const canvas = document.createElement('canvas');
+ canvas.width = Math.max(1, Math.round(img.width * scale));
+ canvas.height = Math.max(1, Math.round(img.height * scale));
+ canvas.getContext('2d').drawImage(img, 0, 0, canvas.width, canvas.height);
+ pendingChatImageData = canvas.toDataURL('image/jpeg', 0.76);
+ const preview = document.getElementById('chatImagePreview');
+ const wrap = document.getElementById('chatImagePreviewWrap');
+ if (preview) preview.src = pendingChatImageData;
+ if (wrap) { wrap.classList.remove('hidden'); wrap.classList.add('flex'); }
+ };
+ img.src = String(reader.result || '');
+ };
+ reader.readAsDataURL(file);
  }
 
  async function handleWorkChatSubmit(event) {
@@ -7927,6 +8101,18 @@ ${summaryLine}` : summaryLine;
  renderWorkChatTab();
 
  try {
+ let imageUrl = '';
+ let fileId = '';
+ if (msg.imageData) {
+ const uploaded = await uploadChatImageToDrive(msg.imageData, `${msg.msgId}.jpg`);
+ if (uploaded && uploaded.imageUrl) {
+ imageUrl = uploaded.imageUrl;
+ fileId = uploaded.fileId || '';
+ const withUrl = loadChatChannelMessages(msg.channelId).map(x => x.msgId === msg.msgId ? { ...x, imageUrl, fileId } : x);
+ saveChatChannelMessages(msg.channelId, withUrl);
+ renderWorkChatTab();
+ }
+ }
  const res = await callAppsScriptJSONP({
  action: 'chatSend',
  userCode: sessionConfig.userCode,
@@ -7938,10 +8124,11 @@ ${summaryLine}` : summaryLine;
  category: msg.category,
  refBill: msg.refBill,
  text: msg.text,
- imageData: msg.imageData || ''
+ imageUrl,
+ fileId
  });
  if (res && res.ok) {
- const updated = loadChatChannelMessages(msg.channelId).map(x => x.msgId === msg.msgId ? { ...x, syncState: 'synced' } : x);
+ const updated = loadChatChannelMessages(msg.channelId).map(x => x.msgId === msg.msgId ? { ...x, imageUrl: imageUrl || x.imageUrl || '', fileId: fileId || x.fileId || '', syncState: 'synced' } : x);
  saveChatChannelMessages(msg.channelId, updated);
  renderWorkChatTab();
  }
@@ -7960,17 +8147,20 @@ ${summaryLine}` : summaryLine;
  const localMsgs = loadChatChannelMessages(currentChatChannelId);
  const knownIds = new Set(localMsgs.map(m => m && m.msgId).filter(Boolean));
  const incoming = res.messages.filter(m => m && m.msgId && !knownIds.has(m.msgId) &&
-   String(m.roomId || m.senderRoomId || '').toUpperCase() !== String(sessionConfig.roomId || '').toUpperCase());
+ String(m.roomId || m.senderRoomId || '').toUpperCase() !== String(sessionConfig.roomId || '').toUpperCase());
  const map = new Map();
  localMsgs.forEach(m => { if (m && m.msgId) map.set(m.msgId, m); });
  res.messages.forEach(m => {
- if (m && m.msgId) map.set(m.msgId, { ...m, syncState: 'synced' });
+ if (m && m.msgId) {
+ const img = String(m.imageUrl || m.imageData || '').trim();
+ map.set(m.msgId, { ...m, imageUrl: img, imageData: img, syncState: 'synced' });
+ }
  });
  if (chatHasInitialSync && incoming.length) {
-   playChatNotificationSound();
-   if ('Notification' in window && Notification.permission === 'granted' && document.hidden) {
-     try { new Notification('มีข้อความใหม่ในห้องแชท', { body: incoming[0].text || 'มีรูปภาพส่งเข้ามา' }); } catch (e) {}
-   }
+ playChatNotificationSound();
+ if ('Notification' in window && Notification.permission === 'granted' && document.hidden) {
+ try { new Notification('มีข้อความใหม่ในห้องแชท', { body: incoming[0].text || 'มีรูปภาพส่งเข้ามา' }); } catch (e) {}
+ }
  }
  chatHasInitialSync = true;
  const merged = Array.from(map.values()).sort((a, b) => String(a.createdAt || '').localeCompare(String(b.createdAt || '')));
@@ -7987,51 +8177,70 @@ ${summaryLine}` : summaryLine;
 
  // Background chat polling for incoming messages while the page is open.
  setInterval(() => {
-   if (!document.hidden && sessionConfig && sessionConfig.userCode && currentChatChannelId) {
-     pullChatMessagesFromSheet(false);
-   }
+ if (!document.hidden && sessionConfig && sessionConfig.userCode && currentChatChannelId) {
+ pullChatMessagesFromSheet(false);
+ }
  }, 15000);
 
  // Keep the chat composer above Android/iOS on-screen keyboards.
  (function setupChatKeyboardLayout() {
-   const root = document.documentElement;
-   let keyboardOpen = false;
-   const vv = window.visualViewport;
-   function updateChatKeyboardOffset() {
-     if (window.innerWidth >= 768 || !vv) {
-       root.style.setProperty('--chat-keyboard-bottom', '0px');
-       keyboardOpen = false;
-       return;
-     }
-     const covered = Math.max(0, window.innerHeight - vv.height - vv.offsetTop);
-     const nextOpen = covered > 100;
-     keyboardOpen = nextOpen;
-     root.style.setProperty('--chat-keyboard-bottom', (nextOpen ? covered : 0) + 'px');
-     if (nextOpen) {
-       const composer = document.getElementById('workChatForm');
-       const input = document.getElementById('chatMessageInput');
-       if (composer && input && document.activeElement === input) {
-         requestAnimationFrame(() => input.scrollIntoView({ block: 'nearest', behavior: 'smooth' }));
-       }
-     }
-   }
-   if (vv) {
-     vv.addEventListener('resize', updateChatKeyboardOffset);
-     vv.addEventListener('scroll', updateChatKeyboardOffset);
-   }
-   window.addEventListener('resize', updateChatKeyboardOffset);
-   document.addEventListener('focusin', e => {
-     if (e.target && (e.target.id === 'chatMessageInput' || e.target.id === 'chatRefBillInput')) {
-       setTimeout(updateChatKeyboardOffset, 80);
-     }
-   });
-   document.addEventListener('focusout', e => {
-     if (e.target && (e.target.id === 'chatMessageInput' || e.target.id === 'chatRefBillInput')) {
-       setTimeout(updateChatKeyboardOffset, 180);
-     }
-   });
-   updateChatKeyboardOffset();
+ const root = document.documentElement;
+ let keyboardOpen = false;
+ const vv = window.visualViewport;
+ function updateChatKeyboardOffset() {
+ if (window.innerWidth >= 768 || !vv) {
+ root.style.setProperty('--chat-keyboard-bottom', '0px');
+ keyboardOpen = false;
+ return;
+ }
+ const covered = Math.max(0, window.innerHeight - vv.height - vv.offsetTop);
+ const nextOpen = covered > 100;
+ keyboardOpen = nextOpen;
+ root.style.setProperty('--chat-keyboard-bottom', (nextOpen ? covered : 0) + 'px');
+ if (nextOpen) {
+ const composer = document.getElementById('workChatForm');
+ const input = document.getElementById('chatMessageInput');
+ if (composer && input && document.activeElement === input) {
+ requestAnimationFrame(() => input.scrollIntoView({ block: 'nearest', behavior: 'smooth' }));
+ }
+ }
+ }
+ if (vv) {
+ vv.addEventListener('resize', updateChatKeyboardOffset);
+ vv.addEventListener('scroll', updateChatKeyboardOffset);
+ }
+ window.addEventListener('resize', updateChatKeyboardOffset);
+ document.addEventListener('focusin', e => {
+ if (e.target && (e.target.id === 'chatMessageInput' || e.target.id === 'chatRefBillInput')) {
+ setTimeout(updateChatKeyboardOffset, 80);
+ }
+ });
+ document.addEventListener('focusout', e => {
+ if (e.target && (e.target.id === 'chatMessageInput' || e.target.id === 'chatRefBillInput')) {
+ setTimeout(updateChatKeyboardOffset, 180);
+ }
+ });
+ updateChatKeyboardOffset();
  })();
+
+
+ function openChatImageLightbox(src) {
+ if (!src) return;
+ const modal = document.getElementById('chatImageLightbox');
+ const img = document.getElementById('chatImageLightboxImg');
+ if (!modal || !img) return;
+ img.src = src;
+ modal.classList.remove('hidden');
+ modal.classList.add('flex');
+ }
+ function closeChatImageLightbox() {
+ const modal = document.getElementById('chatImageLightbox');
+ const img = document.getElementById('chatImageLightboxImg');
+ if (!modal) return;
+ modal.classList.add('hidden');
+ modal.classList.remove('flex');
+ if (img) img.src = '';
+ }
 
  document.addEventListener('DOMContentLoaded', () => {
  mountSettingsPanel();
@@ -8058,8 +8267,11 @@ ${summaryLine}` : summaryLine;
  if (typeof window.openAuthModal !== 'function' && typeof openAuthModal === 'function') {
  window.openAuthModal = openAuthModal;
  }
+ waPinVerifiedThisSession = false;
  sessionConfig.pin = '';
+ sessionAdminPin = '';
  saveSession();
+ document.body.classList.add('wa-pin-locked');
  showAccessGate();
  document.addEventListener('click', function(ev) {
  const trigger = ev.target && ev.target.closest ? ev.target.closest('[onclick*="openAuthModal"]') : null;
