@@ -1,0 +1,730 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>ระบบบันทึกเบี้ยเลี้ยง เรทน้ำมัน & ใบสรุปใบเสร็จ — WA Application</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&family=Noto+Sans+Thai:wght@400;500;600;700;800;900&display=swap" rel="stylesheet" />
+  <style>
+    * { font-family: 'Noto Sans Thai', 'Inter', sans-serif; box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+    html, body {
+      background: linear-gradient(180deg, #e7f1fb 0%, #f2f7fc 45%, #edf4fb 100%);
+      color: #0f172a; margin: 0; padding: 0; overflow-x: hidden; overscroll-behavior-y: none;
+    }
+    .tabular-nums { font-variant-numeric: tabular-nums; }
+    .banner-truck-card {
+      background: linear-gradient(120deg, #e6f7ff 0%, #dcecff 32%, #f0e8ff 68%, #e2fff5 100%);
+      border: 1.5px solid rgba(130,190,235,.78);
+      box-shadow: 0 12px 28px rgba(55,120,190,.16), inset 0 2px 0 rgba(255,255,255,.98);
+      color: #17365c;
+    }
+    .switcher-dock {
+      background: linear-gradient(180deg, #cfe6fc 0%, #e4f1fe 50%, #cde4fb 100%);
+      border: 1.5px solid #9ec8f5;
+      box-shadow: 0 10px 24px -8px rgba(37, 99, 235, 0.22), inset 0 1.5px 0 rgba(255, 255, 255, 0.85);
+    }
+    .main-glow-card {
+      background: #ffffff; border: 1.5px solid #bdd9f7;
+      box-shadow: 0 12px 30px -10px rgba(30, 64, 175, 0.14), 0 0 0 3px rgba(191, 219, 254, 0.35);
+    }
+    .menu-btn-acrylic {
+      position: relative; overflow: hidden; min-height: 76px; border-radius: 9999px;
+      font-weight: 900; border: 2px solid rgba(255,255,255,0.95); transition: transform 0.14s ease;
+    }
+    .menu-btn-acrylic:active { transform: scale(0.975); }
+    .btn-job { background: linear-gradient(180deg, #ffffff 0%, #cce8ff 46%, #7cc0fa 100%); color: #0c3361; }
+    .btn-fuel { background: linear-gradient(135deg, #ffffff 0%, #dbeafe 34%, #e9d5ff 72%, #bae6fd 100%); color: #1e293b; }
+    .btn-expense { background: linear-gradient(180deg, #f3fff8 0%, #a7f3d0 48%, #34d399 100%); color: #064e3b; }
+    .btn-settings { background: linear-gradient(180deg, #ffffff 0%, #e2e8f0 52%, #cbd5e1 100%); color: #0f172a; }
+    #fuelLiveOverviewBanner {
+      position: fixed; z-index: 80; width: min(94vw, 430px); border-radius: 32px; padding: 16px 20px;
+      box-shadow: 0 18px 38px -10px rgba(15, 23, 42, 0.34), 0 0 0 2px rgba(59, 130, 246, 0.32);
+      cursor: grab; touch-action: none; user-select: none; left: 50%; top: 18px; transform: translateX(-50%);
+    }
+    #fuelLiveOverviewBanner:active { cursor: grabbing; }
+    .back-btn {
+      border-radius: 9999px; padding: 9px 18px;
+      background: linear-gradient(135deg, #38bdf8 0%, #818cf8 52%, #34d399 100%);
+      color: #fff; font-weight: 900; border: 1.5px solid rgba(255,255,255,0.9);
+    }
+  </style>
+</head>
+<body class="min-h-screen pb-14 antialiased">
+
+  <!-- หน้าจอกรอกรหัสผ่านทุกครั้ง -->
+  <div id="waAccessGateModal" class="fixed inset-0 z-[95] bg-slate-950/75 backdrop-blur-sm flex items-center justify-center p-4">
+    <div class="bg-white rounded-3xl shadow-2xl border border-slate-200 max-w-sm w-full p-6 text-center space-y-4">
+      <div class="w-14 h-14 mx-auto rounded-2xl bg-blue-50 border border-blue-200 flex items-center justify-center text-2xl font-black text-blue-800">🔑</div>
+      <div class="space-y-1">
+        <h2 class="text-lg font-black text-slate-900">กรอกรหัสผ่านเข้าใช้งาน</h2>
+        <p class="text-xs text-slate-500">ต้องใส่รหัสผ่านทุกครั้ง • ตรวจสอบผ่าน Google Sheets</p>
+      </div>
+      <div class="space-y-3">
+        <input type="password" id="waAccessCodeInput" placeholder="กรอกรหัสผ่าน..." autocomplete="off"
+          onkeydown="if(event.key==='Enter') window.submitWaAccessGate();"
+          class="w-full rounded-xl border border-slate-300 focus:border-blue-600 focus:outline-none px-4 py-3 text-base font-extrabold text-center text-slate-900" />
+        <div id="waAccessCodeError" class="hidden text-xs font-bold text-rose-600 leading-relaxed"></div>
+        <button type="button" id="waAccessEnterBtn" onclick="window.submitWaAccessGate()"
+          class="w-full rounded-xl bg-emerald-700 hover:bg-emerald-800 text-white font-extrabold py-3 px-4 text-sm cursor-pointer transition">
+          เข้าใช้งาน
+        </button>
+        <div id="waDiagBox" class="hidden text-[11px] text-left bg-slate-50 border border-slate-200 rounded-xl p-2.5 text-slate-600 space-y-1"></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- หน้าจอล็อกรายห้อง -->
+  <div id="remoteLockScreen" class="fixed inset-0 z-[100] hidden bg-slate-950/95 backdrop-blur-md flex items-center justify-center p-4">
+    <div class="bg-white rounded-3xl shadow-2xl border-2 border-rose-500 max-w-md w-full p-6 text-center space-y-4">
+      <div class="w-16 h-16 rounded-2xl bg-rose-100 text-rose-700 flex items-center justify-center text-3xl mx-auto font-black">🔒</div>
+      <h2 class="text-xl font-black text-slate-900">ห้องนี้ถูกระงับการใช้งานชั่วคราว</h2>
+      <p id="lockScreenAccountInfo" class="text-xs font-bold text-slate-600">บัญชี: -</p>
+      <div class="flex flex-col gap-2">
+        <button type="button" onclick="window.recheckLockStatus()" class="w-full py-2.5 px-4 rounded-xl bg-blue-100 text-blue-950 font-extrabold text-xs cursor-pointer">ตรวจสอบสถานะใหม่อีกครั้ง</button>
+        <button type="button" onclick="window.logoutToGate()" class="w-full py-2 px-4 rounded-xl bg-slate-100 text-slate-700 font-bold text-xs cursor-pointer">ออกจากระบบ / เปลี่ยนรหัส</button>
+      </div>
+    </div>
+  </div>
+
+  <div id="toastBanner" class="fixed bottom-4 left-1/2 -translate-x-1/2 z-[120] hidden bg-slate-900 text-white px-4 py-2.5 rounded-2xl shadow-xl text-xs font-bold max-w-[92vw] text-center"></div>
+
+  <div id="fuelLiveOverviewBanner" class="hidden bg-gradient-to-r from-sky-50 via-blue-50 to-emerald-50 border-2 border-blue-200">
+    <div class="flex flex-wrap items-center justify-center gap-x-3 gap-y-1 text-center text-xs sm:text-sm font-bold text-slate-800 tabular-nums">
+      <span>⛽ ระยะทาง: <strong id="liveDist" class="text-blue-700">0 กม.</strong></span>
+      <span>💧 ตามเรท: <strong id="liveQuota" class="text-slate-900">0.00 ลิตร</strong></span>
+      <span>💲 ส่วนต่าง: <strong id="liveDiff" class="text-emerald-700">0.00 ลิตร</strong></span>
+      <span>📈 เรทจริง: <strong id="liveActualRate" class="text-amber-700">0.00 กม./ล.</strong></span>
+      <span>💰 ค่าน้ำมัน: <strong id="liveCost" class="text-purple-700">0.00 บาท</strong></span>
+    </div>
+  </div>
+
+  <main id="appMainContent" class="hidden max-w-4xl mx-auto px-3 sm:px-4 pt-4 space-y-4">
+    <section class="banner-truck-card rounded-3xl p-4 sm:p-5 flex flex-col sm:flex-row items-center justify-between gap-4">
+      <div class="flex items-center gap-3 min-w-0">
+        <div class="w-16 h-16 shrink-0 rounded-2xl bg-gradient-to-br from-blue-600 to-indigo-700 text-white flex items-center justify-center text-2xl font-black shadow-md">วา</div>
+        <div class="text-center sm:text-left min-w-0">
+          <h1 class="text-lg sm:text-2xl font-black tracking-tight text-slate-900 leading-tight">ระบบบันทึกเบี้ยเลี้ยง เรทน้ำมัน &amp; ใบสรุปใบเสร็จ</h1>
+          <div class="flex flex-wrap items-center justify-center sm:justify-start gap-2 mt-1">
+            <span class="text-xs font-extrabold text-sky-900">WA Application</span>
+            <span id="activeRoomBadge" class="inline-flex items-center rounded-full bg-white/80 border border-sky-300 px-2.5 py-0.5 text-[11px] font-extrabold text-emerald-800">ยังไม่เข้าสู่ระบบ</span>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section id="mainMenuDock" class="switcher-dock rounded-3xl p-3 sm:p-4">
+      <div class="grid grid-cols-1 gap-3 max-w-xl mx-auto">
+        <button type="button" onclick="window.openMode('job')" class="menu-btn-acrylic btn-job px-5 py-3 flex items-center justify-between gap-3 cursor-pointer">
+          <span class="flex items-center gap-3"><span class="w-11 h-11 rounded-full bg-white/80 flex items-center justify-center text-xl">🚛</span><span class="text-base sm:text-lg">+ รับงาน</span></span>
+          <span class="w-8 h-8 rounded-full bg-blue-600 text-white flex items-center justify-center text-lg">&rsaquo;</span>
+        </button>
+        <button type="button" onclick="window.openMode('fuel')" class="menu-btn-acrylic btn-fuel px-5 py-3 flex items-center justify-between gap-3 cursor-pointer">
+          <span class="flex items-center gap-3"><span class="w-11 h-11 rounded-full bg-white/80 flex items-center justify-center text-xl">⛽</span><span class="text-base sm:text-lg">+ เติมน้ำมัน</span></span>
+          <span class="w-8 h-8 rounded-full bg-indigo-600 text-white flex items-center justify-center text-lg">&rsaquo;</span>
+        </button>
+        <button type="button" onclick="window.openMode('expense')" class="menu-btn-acrylic btn-expense px-5 py-3 flex items-center justify-between gap-3 cursor-pointer">
+          <span class="flex items-center gap-3"><span class="w-11 h-11 rounded-full bg-white/80 flex items-center justify-center text-xl">💸</span><span class="text-base sm:text-lg">ค่าใช้จ่าย</span></span>
+          <span class="w-8 h-8 rounded-full bg-emerald-700 text-white flex items-center justify-center text-lg">&rsaquo;</span>
+        </button>
+        <button type="button" onclick="window.openSettingsModal()" class="menu-btn-acrylic btn-settings px-5 py-3 flex items-center justify-between gap-3 cursor-pointer">
+          <span class="flex items-center gap-3"><span class="w-11 h-11 rounded-full bg-white/90 flex items-center justify-center text-xl">⚙️</span><span class="text-base sm:text-lg">ตั้งค่า</span></span>
+          <span class="w-8 h-8 rounded-full bg-slate-800 text-white flex items-center justify-center text-lg">&rsaquo;</span>
+        </button>
+      </div>
+    </section>
+
+    <section id="formCardSection" class="hidden main-glow-card rounded-3xl p-4 sm:p-5 space-y-4">
+      <div class="pb-3 border-b border-blue-100 flex flex-wrap items-center justify-between gap-2">
+        <div>
+          <h2 id="formTitle" class="text-lg font-extrabold text-slate-900">บันทึกข้อมูล</h2>
+          <p id="formSubtitle" class="text-xs text-slate-500">กรอกข้อมูลแล้วกดบันทึก ระบบจะซิงก์ไปยัง Google Sheets</p>
+        </div>
+        <button type="button" onclick="window.backToMainMenu()" class="back-btn text-xs cursor-pointer">◀ กลับหน้าเมนู</button>
+      </div>
+
+      <form id="form-fuel" onsubmit="return window.submitFuelForm(event);" class="hidden space-y-3 tabular-nums">
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+          <div><label class="block text-xs font-bold text-slate-700 mb-1">เลขไมล์ก่อนหน้า (กม.)</label><input type="number" step="any" id="fuelPrevOdo" value="0" oninput="window.recalcFuelLive()" class="w-full rounded-xl border border-slate-300 px-3.5 py-2.5 text-sm font-bold" /></div>
+          <div><label class="block text-xs font-bold text-slate-700 mb-1">เลขไมล์ปัจจุบัน (กม.) *</label><input type="number" step="any" id="fuelCurrOdo" oninput="window.recalcFuelLive()" required class="w-full rounded-xl border border-slate-300 px-3.5 py-2.5 text-sm font-bold" /></div>
+          <div><label class="block text-xs font-bold text-slate-700 mb-1">เรทมาตรฐาน (กม./ลิตร) *</label><input type="number" step="0.01" id="fuelStdRate" value="3.00" oninput="window.recalcFuelLive()" required class="w-full rounded-xl border-2 border-amber-400 bg-amber-50/80 px-3.5 py-2.5 text-sm font-extrabold" /></div>
+          <div><label class="block text-xs font-bold text-slate-700 mb-1">เติมน้ำมันจริง (ลิตร) *</label><input type="number" step="0.01" id="fuelLiters" oninput="window.recalcFuelLive()" required class="w-full rounded-xl border border-slate-300 px-3.5 py-2.5 text-sm font-bold" /></div>
+          <div><label class="block text-xs font-bold text-slate-700 mb-1">ราคาน้ำมัน / ลิตร (บาท) *</label><input type="number" step="0.01" id="fuelPrice" value="39.86" oninput="window.recalcFuelLive()" required class="w-full rounded-xl border border-slate-300 px-3.5 py-2.5 text-sm font-bold" /></div>
+          <div><label class="block text-xs font-bold text-slate-700 mb-1">สถานที่ / จังหวัดที่เติม *</label><input type="text" id="fuelLocation" required class="w-full rounded-xl border border-slate-300 px-3.5 py-2.5 text-sm font-medium" /></div>
+          <div class="sm:col-span-2"><label class="block text-xs font-bold text-slate-700 mb-1">วันที่เติมน้ำมัน *</label><input type="date" id="fuelDate" required class="w-full rounded-xl border border-slate-300 bg-slate-50 px-3.5 py-2.5 text-sm font-bold" /></div>
+        </div>
+        <div class="flex justify-end"><button type="submit" class="w-full sm:w-auto rounded-full bg-emerald-600 hover:bg-emerald-700 text-white font-extrabold px-6 py-3 text-sm cursor-pointer">✓ บันทึกรายการเติมน้ำมัน</button></div>
+      </form>
+
+      <form id="form-job" onsubmit="return window.submitJobForm(event);" class="hidden space-y-3 tabular-nums">
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+          <div><label class="block text-xs font-bold text-slate-700 mb-1">ที่ขึ้นสินค้า (ต้นทาง) *</label><input type="text" id="jobOrigin" required class="w-full rounded-xl border border-slate-300 px-3.5 py-2.5 text-sm font-medium" /></div>
+          <div><label class="block text-xs font-bold text-slate-700 mb-1">ที่ลงสินค้า (ปลายทาง) *</label><input type="text" id="jobDestination" required class="w-full rounded-xl border border-slate-300 px-3.5 py-2.5 text-sm font-medium" /></div>
+          <div><label class="block text-xs font-bold text-slate-700 mb-1">สินค้า *</label><input type="text" id="jobCargo" required class="w-full rounded-xl border border-slate-300 px-3.5 py-2.5 text-sm font-medium" /></div>
+          <div><label class="block text-xs font-bold text-slate-700 mb-1">ประเภทงาน</label><select id="jobType" class="w-full rounded-xl border border-slate-300 bg-white px-3.5 py-2.5 text-sm font-semibold"><option value="งานบริษัท">งานบริษัท</option><option value="รับจ้างเป็นตัน">รับจ้างเป็นตัน</option><option value="งานเหมา">งานเหมา</option></select></div>
+          <div><label class="block text-xs font-bold text-slate-700 mb-1">เบี้ยเลี้ยงคนขับ (บาท) *</label><input type="number" step="any" id="jobAllowance" required class="w-full rounded-xl border-2 border-amber-400 bg-amber-50/80 px-3.5 py-2.5 text-sm font-extrabold" /></div>
+          <div><label class="block text-xs font-bold text-slate-700 mb-1">ค่าบรรทุก (บาท ถ้ามี)</label><input type="number" step="any" id="jobFreight" class="w-full rounded-xl border border-slate-300 px-3.5 py-2.5 text-sm font-bold" /></div>
+          <div><label class="block text-xs font-bold text-slate-700 mb-1">วันที่ขึ้นสินค้า *</label><input type="date" id="jobStartDate" required class="w-full rounded-xl border border-slate-300 bg-slate-50 px-3.5 py-2.5 text-sm font-bold" /></div>
+          <div><label class="block text-xs font-bold text-slate-700 mb-1">วันที่ลงสินค้า *</label><input type="date" id="jobEndDate" required class="w-full rounded-xl border border-slate-300 bg-slate-50 px-3.5 py-2.5 text-sm font-bold" /></div>
+        </div>
+        <div class="flex justify-end"><button type="submit" class="w-full sm:w-auto rounded-full bg-emerald-600 hover:bg-emerald-700 text-white font-extrabold px-6 py-3 text-sm cursor-pointer">✓ บันทึกงานวิ่งและเบี้ยเลี้ยง</button></div>
+      </form>
+
+      <form id="form-expense" onsubmit="return window.submitExpenseForm(event);" class="hidden space-y-3 tabular-nums">
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+          <div><label class="block text-xs font-bold text-slate-700 mb-1">รายการค่าใช้จ่าย *</label><input type="text" id="expTitle" required class="w-full rounded-xl border border-slate-300 px-3.5 py-2.5 text-sm font-medium" /></div>
+          <div><label class="block text-xs font-bold text-slate-700 mb-1">จำนวนเงิน (บาท) *</label><input type="number" step="any" id="expAmount" required class="w-full rounded-xl border-2 border-amber-400 bg-amber-50/80 px-3.5 py-2.5 text-sm font-extrabold" /></div>
+          <div><label class="block text-xs font-bold text-slate-700 mb-1">หมวดหมู่</label><select id="expCategory" class="w-full rounded-xl border border-slate-300 bg-white px-3.5 py-2.5 text-sm font-semibold"><option value="ทางด่วน / ค่าผ่านทาง">ทางด่วน / ค่าผ่านทาง</option><option value="ซ่อมบำรุง / ยาง">ซ่อมบำรุง / ยาง</option><option value="ค่าชั่ง / ค่าจอด">ค่าชั่ง / ค่าจอด</option><option value="อื่นๆ">อื่นๆ</option></select></div>
+          <div><label class="block text-xs font-bold text-slate-700 mb-1">วันที่จ่าย *</label><input type="date" id="expDate" required class="w-full rounded-xl border border-slate-300 bg-slate-50 px-3.5 py-2.5 text-sm font-bold" /></div>
+        </div>
+        <div class="flex justify-end"><button type="submit" class="w-full sm:w-auto rounded-full bg-emerald-600 hover:bg-emerald-700 text-white font-extrabold px-6 py-3 text-sm cursor-pointer">✓ บันทึกรายการค่าใช้จ่าย</button></div>
+      </form>
+    </section>
+
+    <section id="recordsCardSection" class="hidden main-glow-card rounded-3xl p-4 sm:p-5 space-y-3">
+      <div class="flex flex-wrap items-center justify-between gap-2">
+        <h3 class="text-base font-extrabold text-slate-900">รายการในรอบปัจจุบัน</h3>
+        <div class="flex items-center gap-2">
+          <span id="activeItemsCountBadge" class="bg-sky-50 text-blue-800 border border-blue-200 font-extrabold px-3 py-1 rounded-full text-xs tabular-nums">0 รายการ</span>
+          <button type="button" onclick="window.syncRoomToSheet(true)" class="bg-emerald-100 text-emerald-950 border border-emerald-300 font-extrabold px-3 py-1 rounded-full text-xs cursor-pointer">🔄 ซิงก์ชีต</button>
+        </div>
+      </div>
+      <div class="overflow-x-auto rounded-2xl border border-blue-100">
+        <table class="w-full text-left border-collapse text-xs tabular-nums">
+          <thead><tr class="border-b border-blue-100 text-slate-700 bg-sky-50/80 font-extrabold"><th class="py-2.5 px-3">ประเภท</th><th class="py-2.5 px-3">วันที่ / เส้นทาง</th><th class="py-2.5 px-3">รายละเอียด</th><th class="py-2.5 px-3">ยอดเงิน</th><th class="py-2.5 px-3 text-right">ลบ</th></tr></thead>
+          <tbody id="recentRecordsBody" class="divide-y divide-slate-100"><tr><td colspan="5" class="py-8 text-center text-slate-400">ยังไม่มีรายการบันทึกในรอบนี้</td></tr></tbody>
+        </table>
+      </div>
+    </section>
+  </main>
+
+  <div id="settingsModal" class="fixed inset-0 z-[80] hidden bg-slate-950/60 p-3 flex items-center justify-center">
+    <div class="bg-white rounded-3xl shadow-2xl border border-slate-200 w-full max-w-md overflow-hidden">
+      <div class="bg-slate-900 text-white px-5 py-3.5 flex items-center justify-between">
+        <h3 class="text-sm font-extrabold">⚙️ เมนูตั้งค่า</h3>
+        <button type="button" onclick="window.closeModal('settingsModal')" class="text-slate-300 hover:text-white text-lg px-2 cursor-pointer">&#10005;</button>
+      </div>
+      <div class="p-4 space-y-2.5 text-sm">
+        <button type="button" id="adminAuthMenuBtn" onclick="window.closeModal('settingsModal'); window.openAuthModal();" class="w-full text-left px-4 py-3 rounded-2xl bg-blue-50 text-blue-950 border border-blue-200 font-extrabold cursor-pointer">🔑 ผู้ดูแล &amp; รหัสผู้ใช้งาน (30 คน)</button>
+        <button type="button" id="adminFleetMenuBtn" onclick="window.closeModal('settingsModal'); window.openFleetModal();" class="w-full text-left px-4 py-3 rounded-2xl bg-amber-50 text-amber-950 border border-amber-200 font-extrabold cursor-pointer">🎛️ คุมรถ 30 คัน / สั่งล็อก</button>
+        <button type="button" onclick="window.syncRoomToSheet(true)" class="w-full text-left px-4 py-3 rounded-2xl bg-emerald-50 text-emerald-950 border border-emerald-200 font-extrabold cursor-pointer">🔄 ซิงก์ข้อมูลขึ้น Google Sheets ตอนนี้</button>
+        <button type="button" onclick="window.closeModal('settingsModal'); window.logoutToGate();" class="w-full text-left px-4 py-3 rounded-2xl bg-rose-50 text-rose-800 border border-rose-200 font-extrabold cursor-pointer">🚪 ออกจากระบบ / เปลี่ยนรหัสผ่าน</button>
+      </div>
+    </div>
+  </div>
+
+  <div id="authModal" class="fixed inset-0 z-[85] hidden bg-slate-950/60 overflow-y-auto p-3 flex items-center justify-center">
+    <div class="bg-white rounded-3xl shadow-2xl border border-slate-200 w-full max-w-md overflow-hidden">
+      <div class="px-5 py-4 flex items-center justify-between border-b border-slate-100">
+        <div><h3 class="text-base font-extrabold text-slate-900">🔑 ผู้ดูแล &amp; รหัสผู้ใช้งาน (30 คน)</h3><p class="text-xs text-slate-500">เลือกห้อง 1–30 กำหนดรหัสผ่านอิสระ</p></div>
+        <button type="button" onclick="window.closeModal('authModal')" class="w-8 h-8 rounded-full bg-slate-100 text-slate-600 font-bold cursor-pointer">&#10005;</button>
+      </div>
+      <div class="p-4 sm:p-5 space-y-3 text-xs tabular-nums">
+        <div class="grid grid-cols-2 gap-2.5">
+          <div><label class="block font-bold text-slate-700 mb-1">1. เลือกหมายเลขห้อง (1-30)</label><input type="number" min="1" max="30" id="authSlotNumberInput" value="1" oninput="window.onAuthSlotChange()" class="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm font-extrabold text-emerald-800" /></div>
+          <div><label class="block font-bold text-slate-700 mb-1">2. กำหนดรหัสผ่านอิสระ</label><input type="text" id="authCustomPassInput" placeholder="เช่น 1002" class="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm font-extrabold text-slate-900" /></div>
+        </div>
+        <div><label class="block font-bold text-slate-700 mb-1">3. ชื่อแอป / ป้ายกำกับ</label><input type="text" id="authUserNameInput" placeholder="เช่น ต้อม" class="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm font-bold text-slate-900" /></div>
+        <div><label class="block font-bold text-slate-700 mb-1">4. Web App URL (Google Apps Script)</label><input type="url" id="authWebAppUrlInput" class="w-full rounded-xl border border-slate-300 bg-slate-50 px-3 py-2 text-xs font-mono text-slate-800" /></div>
+        <div class="flex items-center justify-between text-[11px] text-slate-600 bg-slate-50 rounded-xl px-3 py-2 border border-slate-200">
+          <span>ผู้ใช้: <strong id="authModalActiveUserText">-</strong></span>
+          <span>ห้อง: <strong id="authModalActiveRoomText" class="text-emerald-800 font-mono">ห้องรถ_01</strong></span>
+        </div>
+        <div class="flex items-center justify-end gap-2 pt-2 border-t border-slate-100">
+          <button type="button" onclick="window.closeModal('authModal')" class="px-4 py-2 rounded-xl border border-slate-300 bg-white text-slate-700 text-xs font-bold cursor-pointer">ปิด</button>
+          <button type="button" onclick="window.saveUserPasswordToSheet()" class="px-5 py-2.5 rounded-xl bg-emerald-700 text-white text-sm font-extrabold cursor-pointer">💾 บันทึกและอัปเดตรหัสผ่าน</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div id="fleetModal" class="fixed inset-0 z-[85] hidden bg-slate-950/60 overflow-y-auto p-3 flex items-start justify-center">
+    <div class="bg-white rounded-3xl shadow-2xl border border-slate-200 w-full max-w-5xl my-4 overflow-hidden">
+      <div class="bg-slate-900 text-white px-5 py-3.5 flex flex-wrap items-center justify-between gap-2">
+        <div>
+          <h3 class="text-sm sm:text-base font-extrabold">แผงควบคุมผู้ใช้งาน &amp; สั่งล็อกหน้าจอรายห้อง</h3>
+          <p class="text-[11px] text-slate-300">แยกห้องข้อมูลขาดจากกัน (ห้องรถ_01 ถึง ห้องรถ_30)</p>
+        </div>
+        <div class="flex items-center gap-2">
+          <button type="button" onclick="window.refreshFleetList()" class="bg-blue-100 text-blue-950 font-bold px-3.5 py-1.5 rounded-full text-xs cursor-pointer">รีเฟรชสถานะจากชีต</button>
+          <button type="button" onclick="window.closeModal('fleetModal')" class="w-8 h-8 rounded-full bg-slate-800 text-slate-200 text-sm font-bold cursor-pointer">&#10005;</button>
+        </div>
+      </div>
+      <div class="p-4 sm:p-5 space-y-3 text-xs tabular-nums">
+        <div class="bg-amber-50 border border-amber-200 rounded-2xl px-4 py-2.5">
+          <span class="font-extrabold text-amber-950">ห้องข้อมูลที่กำลังเปิดดู/แก้ไข:</span>
+          <strong id="fleetCurrentRoomLabel" class="text-blue-800 ml-1">ห้องรถ_01</strong>
+        </div>
+        <div class="overflow-x-auto border border-slate-200 rounded-2xl max-h-[65vh] overflow-y-auto">
+          <table class="w-full text-left border-collapse text-xs min-w-[760px]">
+            <thead class="sticky top-0 bg-slate-100 text-slate-700 border-b border-slate-200 font-extrabold z-10">
+              <tr>
+                <th class="py-2.5 px-3">ห้อง / รหัสผ่าน</th>
+                <th class="py-2.5 px-3">ชื่อ / ป้ายกำกับ</th>
+                <th class="py-2.5 px-3">ห้องข้อมูล</th>
+                <th class="py-2.5 px-3 text-center">สถานะ</th>
+                <th class="py-2.5 px-3 text-center">ลบข้อมูล</th>
+                <th class="py-2.5 px-3 text-right">การควบคุม</th>
+              </tr>
+            </thead>
+            <tbody id="fleetTableBody" class="divide-y divide-slate-100"></tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script>
+  (function () {
+    'use strict';
+
+    const DEFAULT_WEB_APP_URL = "https://script.google.com/macros/s/AKfycbzRPPKx3FKF_Ep7tctrER5hkrCkHT32BBvyV_AVr9g-MNFjSBqhY1MisaALawQBAEK_/exec";
+    const DATA_PREFIX = 'wa_allowance_v3_';
+
+    let session = {
+      loggedIn: false, slotNumber: 1, roomId: 'ROOM-TRUCK-01', roomThai: 'ห้องรถ_01',
+      userCode: '', role: 'user', name: '', status: 'active', webAppUrl: DEFAULT_WEB_APP_URL
+    };
+    let roomData = { fuelLogs: [], jobs: [], expenses: [], roundNumber: 1, tripId: 'TRIP-001' };
+    let fleetUsersCache = {};
+
+    function todayISO() {
+      const d = new Date();
+      return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+    }
+    function normalizeRoomThai(slotOrRoom) {
+      const m = String(slotOrRoom || '1').match(/(\d{1,2})/);
+      const num = m ? Math.max(1, Math.min(30, parseInt(m[1], 10))) : 1;
+      return 'ห้องรถ_' + String(num).padStart(2, '0');
+    }
+    function showToast(msg, type = 'info') {
+      const el = document.getElementById('toastBanner');
+      if (!el) return;
+      el.textContent = msg;
+      el.className = 'fixed bottom-4 left-1/2 -translate-x-1/2 z-[120] px-4 py-2.5 rounded-2xl shadow-xl text-xs font-bold max-w-[92vw] text-center text-white ' +
+        (type === 'success' ? 'bg-emerald-700' : type === 'error' ? 'bg-rose-700' : type === 'warning' ? 'bg-amber-700' : 'bg-slate-900');
+      clearTimeout(window._waToastTimer);
+      window._waToastTimer = setTimeout(() => el.classList.add('hidden'), 3400);
+    }
+
+    function requestAppsScript(paramsObj) {
+      const base = (session.webAppUrl || DEFAULT_WEB_APP_URL).trim();
+      const qs = new URLSearchParams(paramsObj).toString();
+      const fullUrl = base + (base.includes('?') ? '&' : '?') + qs;
+
+      return new Promise((resolve, reject) => {
+        const cbName = '__waCb_' + Date.now() + '_' + Math.floor(Math.random() * 99999);
+        const script = document.createElement('script');
+        let finished = false;
+        const timer = setTimeout(() => {
+          if (!finished) { finished = true; cleanup(); tryFetchFallback(); }
+        }, 7000);
+
+        function cleanup() {
+          clearTimeout(timer);
+          try { delete window[cbName]; } catch (_) { window[cbName] = undefined; }
+          if (script.parentNode) script.parentNode.removeChild(script);
+        }
+        function tryFetchFallback() {
+          fetch(fullUrl, { method: 'GET', mode: 'cors', redirect: 'follow' })
+            .then(r => r.text())
+            .then(txt => {
+              const m = txt.match(/^[a-zA-Z0-9_$]+\(([\s\S]*)\);?\s*$/);
+              const parsed = JSON.parse(m ? m[1] : txt);
+              resolve(parsed);
+            })
+            .catch(() => reject(new Error('เชื่อมต่อ Google Apps Script ไม่สำเร็จ (ตรวจสอบการ Deploy เป็น เว็บแอป / ทุกคน)')));
+        }
+
+        window[cbName] = (res) => { if (!finished) { finished = true; cleanup(); resolve(res); } };
+        script.src = fullUrl + '&callback=' + encodeURIComponent(cbName);
+        script.onerror = () => { if (!finished) { finished = true; cleanup(); tryFetchFallback(); } };
+        document.body.appendChild(script);
+      });
+    }
+
+    function loadRoomData() {
+      try {
+        const raw = localStorage.getItem(DATA_PREFIX + session.roomThai);
+        roomData = raw ? JSON.parse(raw) : { fuelLogs: [], jobs: [], expenses: [], roundNumber: 1, tripId: 'TRIP-001' };
+      } catch (_) { roomData = { fuelLogs: [], jobs: [], expenses: [], roundNumber: 1, tripId: 'TRIP-001' }; }
+      renderRecords();
+    }
+    function saveRoomData() {
+      try { localStorage.setItem(DATA_PREFIX + session.roomThai, JSON.stringify(roomData)); } catch (_) {}
+    }
+
+    function applyGateAndRoleUI() {
+      const gate = document.getElementById('waAccessGateModal');
+      const main = document.getElementById('appMainContent');
+      const isAdmin = session.role === 'admin';
+      if (!session.loggedIn) {
+        gate?.classList.remove('hidden'); main?.classList.add('hidden');
+        document.getElementById('remoteLockScreen')?.classList.add('hidden');
+        document.getElementById('fuelLiveOverviewBanner')?.classList.add('hidden');
+        return;
+      }
+      gate?.classList.add('hidden'); main?.classList.remove('hidden');
+      const badge = document.getElementById('activeRoomBadge');
+      if (badge) badge.textContent = `${session.roomThai} • ${session.name || (isAdmin ? 'ผู้ดูแล' : 'ผู้ใช้')}${isAdmin ? ' (แอดมิน)' : ''}`;
+      document.getElementById('adminAuthMenuBtn').style.display = isAdmin ? 'block' : 'none';
+      document.getElementById('adminFleetMenuBtn').style.display = isAdmin ? 'block' : 'none';
+      const lock = document.getElementById('remoteLockScreen');
+      document.getElementById('lockScreenAccountInfo').textContent = `บัญชี: ${session.name || '-'} (${session.roomThai})`;
+      lock?.classList.toggle('hidden', !(session.status === 'locked' && !isAdmin));
+    }
+
+    async function submitWaAccessGate() {
+      const inp = document.getElementById('waAccessCodeInput');
+      const errEl = document.getElementById('waAccessCodeError');
+      const diag = document.getElementById('waDiagBox');
+      const btn = document.getElementById('waAccessEnterBtn');
+      const code = (inp?.value || '').trim();
+      errEl.classList.add('hidden');
+      if (!code) { errEl.textContent = 'กรุณากรอกรหัสผ่านก่อนกดเข้าใช้งาน'; errEl.classList.remove('hidden'); return; }
+
+      btn.disabled = true; btn.textContent = 'กำลังตรวจสอบกับ Google Sheets...';
+      try {
+        const res = await requestAppsScript({ action: 'login', code });
+        if (!res || !res.ok || !res.user) {
+          errEl.textContent = (res && res.message) || 'รหัสผ่านไม่ถูกต้อง';
+          errEl.classList.remove('hidden');
+          return;
+        }
+        const u = res.user;
+        const isAdmin = u.role === 'admin' || String(u.userCode || code) === 'วา';
+        const slotNum = isAdmin ? 1 : Math.max(1, Math.min(30, parseInt(u.slotNumber, 10) || 1));
+        session = {
+          loggedIn: true, slotNumber: slotNum,
+          roomId: isAdmin ? 'ROOM-TRUCK-01' : (u.roomId || ('ROOM-TRUCK-' + String(slotNum).padStart(2, '0'))),
+          roomThai: normalizeRoomThai(slotNum),
+          userCode: u.userCode || code, role: isAdmin ? 'admin' : 'user',
+          name: isAdmin ? 'พี่วา (ผู้ดูแล)' : (u.name || normalizeRoomThai(slotNum)),
+          status: u.status || 'active', webAppUrl: DEFAULT_WEB_APP_URL
+        };
+        inp.value = ''; diag.classList.add('hidden');
+        loadRoomData(); applyGateAndRoleUI();
+        showToast(`เข้าสู่ระบบ ${session.roomThai} สำเร็จ`, 'success');
+      } catch (e) {
+        errEl.textContent = e.message || 'เชื่อมต่อไม่สำเร็จ';
+        errEl.classList.remove('hidden');
+        diag.innerHTML = `<div>URL: <span class="font-mono break-all">${DEFAULT_WEB_APP_URL}</span></div><div>คำแนะนำ: เปิดผ่านลิงก์ GitHub Pages (https://) และตรวจว่า Apps Script Deploy เป็น เว็บแอป + ทุกคน</div>`;
+        diag.classList.remove('hidden');
+      } finally { btn.disabled = false; btn.textContent = 'เข้าใช้งาน'; }
+    }
+
+    async function recheckLockStatus() {
+      if (!session.userCode) return;
+      try {
+        const res = await requestAppsScript({ action: 'login', code: session.userCode });
+        if (res && res.ok && res.user) {
+          session.status = res.user.status || 'active'; applyGateAndRoleUI();
+          showToast(session.status === 'locked' ? 'ห้องนี้ยังถูกล็อกอยู่' : 'ปลดล็อกเรียบร้อยแล้ว', session.status === 'locked' ? 'warning' : 'success');
+        }
+      } catch (e) { showToast(e.message, 'error'); }
+    }
+
+    function logoutToGate() {
+      session.loggedIn = false; session.userCode = ''; session.role = 'user';
+      document.getElementById('waAccessCodeInput').value = '';
+      applyGateAndRoleUI();
+    }
+
+    function openMode(mode) {
+      document.getElementById('mainMenuDock').classList.add('hidden');
+      document.getElementById('formCardSection').classList.remove('hidden');
+      document.getElementById('recordsCardSection').classList.remove('hidden');
+      ['fuel', 'job', 'expense'].forEach(m => document.getElementById('form-' + m).classList.toggle('hidden', m !== mode));
+      const titles = {
+        fuel: ['บันทึกเติมน้ำมัน (คำนวณเรทสด)', 'ลากแถบคำนวณด้านบนไปวางจุดที่สะดวกได้'],
+        job: ['บันทึกรับงาน / งานวิ่งและเบี้ยเลี้ยง', 'บันทึกต้นทาง ปลายทาง สินค้า และเบี้ยเลี้ยง'],
+        expense: ['บันทึกค่าใช้จ่ายอื่นๆ', 'ค่าทางด่วน ซ่อมบำรุง ค่าชั่ง และอื่นๆ']
+      };
+      document.getElementById('formTitle').textContent = titles[mode][0];
+      document.getElementById('formSubtitle').textContent = titles[mode][1];
+      document.getElementById('fuelLiveOverviewBanner').classList.toggle('hidden', mode !== 'fuel');
+      if (mode === 'fuel') recalcFuelLive();
+    }
+
+    function backToMainMenu() {
+      document.getElementById('mainMenuDock').classList.remove('hidden');
+      document.getElementById('formCardSection').classList.add('hidden');
+      document.getElementById('recordsCardSection').classList.add('hidden');
+      document.getElementById('fuelLiveOverviewBanner').classList.add('hidden');
+    }
+
+    function recalcFuelLive() {
+      const prev = parseFloat(document.getElementById('fuelPrevOdo').value) || 0;
+      const curr = parseFloat(document.getElementById('fuelCurrOdo').value) || 0;
+      const rate = parseFloat(document.getElementById('fuelStdRate').value) || 3;
+      const liters = parseFloat(document.getElementById('fuelLiters').value) || 0;
+      const price = parseFloat(document.getElementById('fuelPrice').value) || 0;
+      const dist = curr > prev ? curr - prev : 0;
+      const quota = dist > 0 ? dist / rate : 0;
+      const diff = (dist > 0 && liters > 0) ? quota - liters : 0;
+      const act = (dist > 0 && liters > 0) ? dist / liters : 0;
+      const cost = liters * price;
+      document.getElementById('liveDist').textContent = `${dist.toLocaleString('th-TH')} กม.`;
+      document.getElementById('liveQuota').textContent = `${quota.toFixed(2)} ลิตร`;
+      const dEl = document.getElementById('liveDiff');
+      dEl.textContent = `${diff > 0 ? '+' : ''}${diff.toFixed(2)} ลิตร`;
+      dEl.className = diff >= 0 ? 'text-emerald-700' : 'text-rose-600';
+      document.getElementById('liveActualRate').textContent = `${act.toFixed(2)} กม./ล.`;
+      document.getElementById('liveCost').textContent = `${cost.toLocaleString('th-TH', { minimumFractionDigits: 2, maximumFractionDigits: 2 })} บาท`;
+    }
+
+    function submitFuelForm(e) {
+      e.preventDefault();
+      const prevOdo = parseFloat(document.getElementById('fuelPrevOdo').value) || 0;
+      const currOdo = parseFloat(document.getElementById('fuelCurrOdo').value) || 0;
+      const stdRate = parseFloat(document.getElementById('fuelStdRate').value) || 3;
+      const liters = parseFloat(document.getElementById('fuelLiters').value) || 0;
+      const price = parseFloat(document.getElementById('fuelPrice').value) || 0;
+      const location = document.getElementById('fuelLocation').value.trim();
+      const dateISO = document.getElementById('fuelDate').value || todayISO();
+      if (currOdo <= prevOdo) { showToast('เลขไมล์ปัจจุบันต้องมากกว่าเลขไมล์ก่อนหน้า', 'warning'); return false; }
+      const distance = currOdo - prevOdo;
+      roomData.fuelLogs.unshift({ id: 'F-' + Date.now(), prevOdo, currOdo, distance, stdRate, liters, price, totalCost: liters * price, location, dateISO });
+      document.getElementById('fuelPrevOdo').value = currOdo;
+      document.getElementById('fuelCurrOdo').value = ''; document.getElementById('fuelLiters').value = '';
+      saveRoomData(); renderRecords(); recalcFuelLive(); syncRoomToSheet(false);
+      showToast('บันทึกรายการเติมน้ำมันเรียบร้อยแล้ว', 'success'); return false;
+    }
+
+    function submitJobForm(e) {
+      e.preventDefault();
+      const origin = document.getElementById('jobOrigin').value.trim();
+      const destination = document.getElementById('jobDestination').value.trim();
+      const cargo = document.getElementById('jobCargo').value.trim();
+      const jobType = document.getElementById('jobType').value;
+      const allowance = parseFloat(document.getElementById('jobAllowance').value) || 0;
+      const freight = parseFloat(document.getElementById('jobFreight').value) || 0;
+      const startDateISO = document.getElementById('jobStartDate').value || todayISO();
+      const endDateISO = document.getElementById('jobEndDate').value || startDateISO;
+      roomData.jobs.unshift({ id: 'J-' + Date.now(), origin, destination, cargo, jobType, allowance, freight, startDateISO, endDateISO });
+      document.getElementById('jobCargo').value = ''; document.getElementById('jobAllowance').value = ''; document.getElementById('jobFreight').value = '';
+      saveRoomData(); renderRecords(); syncRoomToSheet(false);
+      showToast('บันทึกงานวิ่งเรียบร้อยแล้ว', 'success'); return false;
+    }
+
+    function submitExpenseForm(e) {
+      e.preventDefault();
+      const title = document.getElementById('expTitle').value.trim();
+      const amount = parseFloat(document.getElementById('expAmount').value) || 0;
+      const category = document.getElementById('expCategory').value;
+      const dateISO = document.getElementById('expDate').value || todayISO();
+      roomData.expenses.unshift({ id: 'E-' + Date.now(), title, amount, category, dateISO });
+      document.getElementById('expTitle').value = ''; document.getElementById('expAmount').value = '';
+      saveRoomData(); renderRecords(); syncRoomToSheet(false);
+      showToast('บันทึกค่าใช้จ่ายเรียบร้อยแล้ว', 'success'); return false;
+    }
+
+    function deleteRec(kind, id) {
+      if (kind === 'fuel') roomData.fuelLogs = roomData.fuelLogs.filter(x => x.id !== id);
+      if (kind === 'job') roomData.jobs = roomData.jobs.filter(x => x.id !== id);
+      if (kind === 'exp') roomData.expenses = roomData.expenses.filter(x => x.id !== id);
+      saveRoomData(); renderRecords(); syncRoomToSheet(false);
+    }
+
+    function renderRecords() {
+      const tbody = document.getElementById('recentRecordsBody');
+      const total = roomData.jobs.length + roomData.fuelLogs.length + roomData.expenses.length;
+      document.getElementById('activeItemsCountBadge').textContent = `${total} รายการ`;
+      if (!total) { tbody.innerHTML = '<tr><td colspan="5" class="py-8 text-center text-slate-400">ยังไม่มีรายการบันทึกในรอบนี้</td></tr>'; return; }
+      const rows = [
+        ...roomData.jobs.map(j => `<tr><td class="py-2 px-3"><span class="bg-emerald-100 text-emerald-800 px-2 py-0.5 rounded font-bold">งานวิ่ง</span></td><td class="py-2 px-3 font-bold">${j.startDateISO}<br/>${j.origin} → ${j.destination}</td><td class="py-2 px-3">${j.cargo} (${j.jobType})</td><td class="py-2 px-3 font-extrabold text-emerald-700">+${j.allowance.toLocaleString()} บ.</td><td class="py-2 px-3 text-right"><button onclick="window.deleteRec('job','${j.id}')" class="text-rose-600 font-bold">ลบ</button></td></tr>`),
+        ...roomData.fuelLogs.map(f => `<tr><td class="py-2 px-3"><span class="bg-blue-100 text-blue-800 px-2 py-0.5 rounded font-bold">น้ำมัน</span></td><td class="py-2 px-3 font-bold">${f.dateISO}<br/>${f.location}</td><td class="py-2 px-3">${f.prevOdo}→${f.currOdo} (${f.distance} กม.)<br/>${f.liters} ล.</td><td class="py-2 px-3 font-extrabold text-slate-800">${f.totalCost.toLocaleString('th-TH',{minimumFractionDigits:2})} บ.</td><td class="py-2 px-3 text-right"><button onclick="window.deleteRec('fuel','${f.id}')" class="text-rose-600 font-bold">ลบ</button></td></tr>`),
+        ...roomData.expenses.map(e => `<tr><td class="py-2 px-3"><span class="bg-amber-100 text-amber-800 px-2 py-0.5 rounded font-bold">จ่ายอื่น</span></td><td class="py-2 px-3 font-bold">${e.dateISO}<br/>${e.category}</td><td class="py-2 px-3">${e.title}</td><td class="py-2 px-3 font-extrabold text-rose-700">${e.amount.toLocaleString('th-TH',{minimumFractionDigits:2})} บ.</td><td class="py-2 px-3 text-right"><button onclick="window.deleteRec('exp','${e.id}')" class="text-rose-600 font-bold">ลบ</button></td></tr>`)
+      ];
+      tbody.innerHTML = rows.join('');
+    }
+
+    async function syncRoomToSheet(showMsg) {
+      if (!session.loggedIn) return;
+      const totalAllowance = roomData.jobs.reduce((s, x) => s + (Number(x.allowance) || 0), 0);
+      const totalDistance = roomData.fuelLogs.reduce((s, x) => s + (Number(x.distance) || 0), 0);
+      const totalLiters = roomData.fuelLogs.reduce((s, x) => s + (Number(x.liters) || 0), 0);
+      const totalFuelCost = roomData.fuelLogs.reduce((s, x) => s + (Number(x.totalCost) || 0), 0);
+      try {
+        const res = await requestAppsScript({
+          action: 'saveRoomData', slotNumber: session.slotNumber, roundNumber: roomData.roundNumber || 1,
+          tripId: roomData.tripId || 'TRIP-001', totalAllowance, totalDistance, totalLiters, totalFuelCost,
+          note: `ซิงก์จาก ${session.roomThai}`
+        });
+        if (showMsg) showToast(res && res.ok ? `ซิงก์เข้า ${res.roomThai} สำเร็จ` : 'ซิงก์ไม่สำเร็จ', res && res.ok ? 'success' : 'error');
+      } catch (e) { if (showMsg) showToast(e.message, 'error'); }
+    }
+
+    function openSettingsModal() { document.getElementById('settingsModal').classList.remove('hidden'); }
+    function openAuthModal() {
+      document.getElementById('authWebAppUrlInput').value = session.webAppUrl || DEFAULT_WEB_APP_URL;
+      document.getElementById('authModalActiveUserText').textContent = `${session.name || '-'} (${session.role === 'admin' ? 'ผู้ดูแล' : 'ผู้ใช้'})`;
+      onAuthSlotChange(); document.getElementById('authModal').classList.remove('hidden');
+    }
+    function onAuthSlotChange() {
+      const slot = Math.max(1, Math.min(30, parseInt(document.getElementById('authSlotNumberInput').value, 10) || 1));
+      document.getElementById('authModalActiveRoomText').textContent = normalizeRoomThai(slot);
+    }
+
+    async function saveUserPasswordToSheet() {
+      const slotNumber = Math.max(1, Math.min(30, parseInt(document.getElementById('authSlotNumberInput').value, 10) || 1));
+      const userCode = document.getElementById('authCustomPassInput').value.trim();
+      const name = document.getElementById('authUserNameInput').value.trim();
+      const url = document.getElementById('authWebAppUrlInput').value.trim() || DEFAULT_WEB_APP_URL;
+      if (!userCode) { showToast('กรุณากรอกรหัสผ่านที่ต้องการกำหนด', 'warning'); return; }
+      session.webAppUrl = url;
+      try {
+        const res = await requestAppsScript({ action: 'updateUser', slotNumber, userCode, name });
+        if (res && res.ok) {
+          showToast(res.message || `บันทึกรหัสผ่าน ${normalizeRoomThai(slotNumber)} สำเร็จ`, 'success');
+          document.getElementById('authCustomPassInput').value = ''; closeModal('authModal');
+          if (!document.getElementById('fleetModal').classList.contains('hidden')) refreshFleetList();
+        } else showToast((res && res.message) || 'บันทึกไม่สำเร็จ', 'error');
+      } catch (e) { showToast(e.message, 'error'); }
+    }
+
+    async function openFleetModal() { document.getElementById('fleetModal').classList.remove('hidden'); await refreshFleetList(); }
+
+    function renderFleetTable() {
+      const tbody = document.getElementById('fleetTableBody');
+      document.getElementById('fleetCurrentRoomLabel').textContent = session.roomThai || 'ห้องรถ_01';
+      let rowsHtml = '';
+      for (let slot = 1; slot <= 30; slot++) {
+        const u = fleetUsersCache[slot] || null;
+        const roomThai = normalizeRoomThai(slot);
+        const passCode = u && u.userCode ? String(u.userCode).trim() : '';
+        const displayName = u && u.name ? String(u.name).trim() : (slot === 1 ? 'พี่วา (ผู้ดูแล)' : `ห้องว่าง ${slot}`);
+        const isLocked = u && String(u.status || '').toLowerCase() === 'locked';
+        const isActiveRoom = Number(session.slotNumber) === slot;
+        const passBadge = passCode ? `<span class="inline-block rounded-lg bg-emerald-100 text-emerald-900 border border-emerald-300 px-2.5 py-1 font-mono font-extrabold">${passCode}</span>` : `<span class="text-slate-500 font-bold">ห้องว่าง ${slot}</span>`;
+        const statusBadge = isLocked ? `<span class="inline-flex items-center gap-1 rounded-full bg-rose-100 text-rose-800 border border-rose-200 px-2.5 py-1 text-[11px] font-extrabold">🔒 ล็อกอยู่</span>` : `<span class="inline-flex items-center gap-1 rounded-full bg-emerald-100 text-emerald-800 border border-emerald-200 px-2.5 py-1 text-[11px] font-extrabold">✓ ใช้งานได้</span>`;
+
+        rowsHtml += `<tr class="${isActiveRoom ? 'bg-blue-50/70' : 'hover:bg-slate-50'}">
+          <td class="py-2.5 px-3 whitespace-nowrap">${passBadge}</td>
+          <td class="py-2.5 px-3 whitespace-nowrap"><div class="flex items-center gap-1.5"><input type="text" id="fleetNameInput_${slot}" value="${displayName.replace(/"/g, '&quot;')}" class="w-36 sm:w-44 rounded-lg border border-slate-300 bg-white px-2.5 py-1 text-xs font-bold text-slate-900" /><button type="button" onclick="window.saveFleetRoomName(${slot})" class="rounded-full bg-slate-100 border border-slate-300 text-slate-800 font-bold px-2.5 py-1 text-[11px] cursor-pointer">บันทึกชื่อ</button></div></td>
+          <td class="py-2.5 px-3 font-mono font-bold text-slate-700 whitespace-nowrap">${roomThai}</td>
+          <td class="py-2.5 px-3 text-center whitespace-nowrap">${statusBadge}</td>
+          <td class="py-2.5 px-3 text-center whitespace-nowrap"><button type="button" onclick="window.deleteFleetRoomData(${slot})" class="rounded-full bg-rose-500 hover:bg-rose-600 text-white font-extrabold px-3 py-1 text-[11px] cursor-pointer">ลบข้อมูล</button></td>
+          <td class="py-2.5 px-3 text-right whitespace-nowrap space-x-1">
+            <button type="button" onclick="window.viewFleetRoom(${slot})" class="rounded-full ${isActiveRoom ? 'bg-blue-600 text-white' : 'bg-blue-50 text-blue-900 border border-blue-200'} font-extrabold px-3 py-1 text-[11px] cursor-pointer">ดูข้อมูลคันนี้</button>
+            <button type="button" onclick="window.toggleRoomLock(${slot}, '${isLocked ? 'active' : 'locked'}')" class="rounded-full ${isLocked ? 'bg-emerald-100 text-emerald-900' : 'bg-rose-100 text-rose-800'} font-extrabold px-3 py-1 text-[11px] cursor-pointer">${isLocked ? 'ปลดล็อก' : 'ล็อก'}</button>
+          </td>
+        </tr>`;
+      }
+      tbody.innerHTML = rowsHtml;
+    }
+
+    async function refreshFleetList() {
+      const tbody = document.getElementById('fleetTableBody');
+      if (tbody) tbody.innerHTML = '<tr><td colspan="6" class="py-8 text-center text-slate-400">กำลังโหลดสถานะ 30 ห้องจาก Google Sheets...</td></tr>';
+      try {
+        const res = await requestAppsScript({ action: 'listUsers' });
+        const rawUsers = (res && res.users) || [];
+        fleetUsersCache = {};
+        rawUsers.forEach(u => {
+          if (!u || typeof u !== 'object') return;
+          const codeStr = String(u.userCode || '').trim();
+          const nameStr = String(u.name || '').trim();
+          const roleStr = String(u.role || '').trim().toLowerCase();
+          if (codeStr === 'รหัสผ่าน' || nameStr === 'ชื่อที่แสดง') return;
+          const isAdminRow = roleStr === 'admin' || codeStr === 'วา' || codeStr.toUpperCase() === 'ADMIN' || codeStr.toUpperCase() === 'WA-ADMIN' || nameStr.includes('ผู้ดูแล');
+          const slot = isAdminRow ? 1 : parseInt(u.slotNumber, 10);
+          if (!Number.isFinite(slot) || slot < 1 || slot > 30) return;
+          fleetUsersCache[slot] = {
+            slotNumber: slot, roomThai: normalizeRoomThai(slot), userCode: codeStr,
+            name: nameStr || (slot === 1 ? 'พี่วา (ผู้ดูแล)' : ''),
+            status: (String(u.status || '').toLowerCase() === 'locked') ? 'locked' : 'active'
+          };
+        });
+        renderFleetTable();
+      } catch (e) { renderFleetTable(); showToast(e.message || 'โหลดสถานะจากชีตไม่สำเร็จ', 'error'); }
+    }
+
+    async function saveFleetRoomName(slotNumber) {
+      const inp = document.getElementById('fleetNameInput_' + slotNumber);
+      const name = (inp ? inp.value : '').trim();
+      const existing = fleetUsersCache[slotNumber] || {};
+      const userCode = existing.userCode || (slotNumber === 1 ? 'วา' : ('ห้องว่าง ' + slotNumber));
+      try {
+        const res = await requestAppsScript({ action: 'updateUser', slotNumber, userCode, name });
+        if (res && res.ok) {
+          fleetUsersCache[slotNumber] = Object.assign({}, existing, { slotNumber, roomThai: normalizeRoomThai(slotNumber), userCode, name });
+          renderFleetTable(); showToast(`บันทึกชื่อ ${normalizeRoomThai(slotNumber)} เรียบร้อยแล้ว`, 'success');
+        } else showToast((res && res.message) || 'บันทึกชื่อไม่สำเร็จ', 'error');
+      } catch (e) { showToast(e.message, 'error'); }
+    }
+
+    async function deleteFleetRoomData(slotNumber) {
+      const roomThai = normalizeRoomThai(slotNumber);
+      if (!confirm(`ยืนยันลบข้อมูลทั้งหมดของ ${roomThai} ใช่หรือไม่?`)) return;
+      try {
+        localStorage.removeItem(DATA_PREFIX + roomThai);
+        if (Number(session.slotNumber) === slotNumber) { roomData = { fuelLogs: [], jobs: [], expenses: [], roundNumber: 1, tripId: 'TRIP-001' }; renderRecords(); }
+        const res = await requestAppsScript({ action: 'clearRoomData', slotNumber });
+        showToast(res && res.ok ? `ลบข้อมูล ${roomThai} เรียบร้อยแล้ว` : 'ล้างข้อมูลในเครื่องแล้ว', res && res.ok ? 'success' : 'warning');
+      } catch (e) { showToast(e.message || 'ลบข้อมูลไม่สำเร็จ', 'error'); }
+    }
+
+    function viewFleetRoom(slotNumber) {
+      const roomThai = normalizeRoomThai(slotNumber);
+      const u = fleetUsersCache[slotNumber] || {};
+      session.slotNumber = slotNumber; session.roomId = 'ROOM-TRUCK-' + String(slotNumber).padStart(2, '0'); session.roomThai = roomThai;
+      if (u.name) session.name = u.name;
+      loadRoomData(); applyGateAndRoleUI(); renderFleetTable(); closeModal('fleetModal');
+      showToast(`สลับมาดูข้อมูล ${roomThai} แล้ว`, 'info');
+    }
+
+    async function toggleRoomLock(slotNumber, nextStatus) {
+      try {
+        const res = await requestAppsScript({ action: 'setLock', slotNumber, status: nextStatus });
+        if (res && res.ok) {
+          if (!fleetUsersCache[slotNumber]) fleetUsersCache[slotNumber] = { slotNumber, roomThai: normalizeRoomThai(slotNumber), userCode: '', name: `ห้องว่าง ${slotNumber}` };
+          fleetUsersCache[slotNumber].status = nextStatus;
+          renderFleetTable(); showToast(`อัปเดตสถานะ ${normalizeRoomThai(slotNumber)} เป็น ${nextStatus === 'locked' ? 'ล็อก' : 'ใช้งานได้'} แล้ว`, 'success');
+        } else showToast((res && res.message) || 'อัปเดตสถานะไม่สำเร็จ', 'error');
+      } catch (e) { showToast(e.message, 'error'); }
+    }
+
+    function closeModal(id) { document.getElementById(id)?.classList.add('hidden'); }
+
+    (function wireDrag() {
+      const el = document.getElementById('fuelLiveOverviewBanner');
+      let drag = null;
+      el.addEventListener('pointerdown', (e) => {
+        const r = el.getBoundingClientRect();
+        drag = { id: e.pointerId, ox: e.clientX - r.left, oy: e.clientY - r.top };
+        el.style.transform = 'none'; el.style.left = r.left + 'px'; el.style.top = r.top + 'px';
+        try { el.setPointerCapture(e.pointerId); } catch (_) {}
+      });
+      el.addEventListener('pointermove', (e) => {
+        if (!drag || e.pointerId !== drag.id) return;
+        el.style.left = Math.max(8, Math.min(window.innerWidth - el.offsetWidth - 8, e.clientX - drag.ox)) + 'px';
+        el.style.top = Math.max(8, Math.min(window.innerHeight - el.offsetHeight - 8, e.clientY - drag.oy)) + 'px';
+      });
+      el.addEventListener('pointerup', () => drag = null);
+      el.addEventListener('pointercancel', () => drag = null);
+    })();
+
+    function init() {
+      const t = todayISO();
+      ['fuelDate', 'jobStartDate', 'jobEndDate', 'expDate'].forEach(id => { const el = document.getElementById(id); if (el) el.value = t; });
+      session.loggedIn = false;
+      applyGateAndRoleUI();
+    }
+
+    Object.assign(window, {
+      submitWaAccessGate, recheckLockStatus, logoutToGate, openMode, backToMainMenu,
+      recalcFuelLive, submitFuelForm, submitJobForm, submitExpenseForm, deleteRec,
+      syncRoomToSheet, openSettingsModal, openAuthModal, onAuthSlotChange,
+      saveUserPasswordToSheet, openFleetModal, refreshFleetList, saveFleetRoomName,
+      deleteFleetRoomData, viewFleetRoom, toggleRoomLock, closeModal
+    });
+
+    if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', init);
+    else init();
+  })();
+  </script>
+</body>
+</html>
