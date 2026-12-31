@@ -199,6 +199,17 @@
       display: none !important;
     }
 
+
+    #appMainContent > section.banner-truck-card,
+    .banner-truck-card {
+      display: none !important;
+      visibility: hidden !important;
+      height: 0 !important;
+      margin: 0 !important;
+      padding: 0 !important;
+      overflow: hidden !important;
+    }
+
   </style>
 </head>
 <body class="min-h-screen pb-14 antialiased">
@@ -363,7 +374,7 @@
       </div>
       <div class="overflow-x-auto rounded-2xl border border-blue-100">
         <table class="w-full text-left border-collapse text-xs tabular-nums">
-          <thead><tr class="border-b border-blue-100 text-slate-700 bg-sky-50/80 font-extrabold"><th class="py-2.5 px-3">ประเภท</th><th class="py-2.5 px-3">วันที่ / เส้นทาง</th><th class="py-2.5 px-3">รายละเอียด</th><th class="py-2.5 px-3">ยอดเงิน</th><th class="py-2.5 px-3 text-right">ลบ</th></tr></thead>
+          <thead><tr class="border-b border-blue-100 text-slate-700 bg-sky-50/80 font-extrabold"><th class="py-2.5 px-3">ประเภท</th><th class="py-2.5 px-3">วันที่ / เส้นทาง</th><th class="py-2.5 px-3">รายละเอียด</th><th class="py-2.5 px-3">ยอดเงิน</th><th class="py-2.5 px-3 text-right">จัดการ</th></tr></thead>
           <tbody id="recentRecordsBody" class="divide-y divide-slate-100"><tr><td colspan="5" class="py-8 text-center text-slate-400">ยังไม่มีรายการบันทึกในรอบนี้</td></tr></tbody>
         </table>
       </div>
@@ -1209,7 +1220,7 @@
           status: u.status || 'active', webAppUrl: DEFAULT_WEB_APP_URL
         };
         inp.value = ''; diag.classList.add('hidden');
-        loadRoomData(); applyGateAndRoleUI();
+        loadRoomData(); applyGateAndRoleUI(); document.querySelectorAll('.banner-truck-card').forEach(el => { el.classList.add('hidden'); el.style.display = 'none'; });
         showToast(`เข้าสู่ระบบ ${session.roomThai} สำเร็จ`, 'success');
       } catch (e) {
         errEl.textContent = e.message || 'เชื่อมต่อไม่สำเร็จ';
@@ -1224,7 +1235,7 @@
       try {
         const res = await requestAppsScript({ action: 'login', code: session.userCode });
         if (res && res.ok && res.user) {
-          session.status = res.user.status || 'active'; applyGateAndRoleUI();
+          session.status = res.user.status || 'active'; applyGateAndRoleUI(); document.querySelectorAll('.banner-truck-card').forEach(el => { el.classList.add('hidden'); el.style.display = 'none'; });
           showToast(session.status === 'locked' ? 'ห้องนี้ยังถูกล็อกอยู่' : 'ปลดล็อกเรียบร้อยแล้ว', session.status === 'locked' ? 'warning' : 'success');
         }
       } catch (e) { showToast(e.message, 'error'); }
@@ -1233,7 +1244,7 @@
     function logoutToGate() {
       session.loggedIn = false; session.userCode = ''; session.role = 'user';
       document.getElementById('waAccessCodeInput').value = '';
-      applyGateAndRoleUI();
+      applyGateAndRoleUI(); document.querySelectorAll('.banner-truck-card').forEach(el => { el.classList.add('hidden'); el.style.display = 'none'; });
     }
 
     function openMode(mode) {
@@ -1279,6 +1290,69 @@
       document.getElementById('liveCost').textContent = `${cost.toLocaleString('th-TH', { minimumFractionDigits: 2, maximumFractionDigits: 2 })} บาท`;
     }
 
+
+    function isoToThaiDate(isoStr) {
+      if (!isoStr) return '-';
+      const parts = String(isoStr).split('-');
+      if (parts.length !== 3) return String(isoStr);
+      const y = parseInt(parts[0], 10);
+      const m = parseInt(parts[1], 10);
+      const d = parseInt(parts[2], 10);
+      if (!Number.isFinite(y) || !Number.isFinite(m) || !Number.isFinite(d)) return String(isoStr);
+      const thaiYear = y < 2400 ? y + 543 : y;
+      return `${d}/${m}/${thaiYear}`;
+    }
+
+    let editingRec = null; // { kind: 'job'|'fuel'|'exp', id }
+
+    function editRec(kind, id) {
+      if (kind === 'job') {
+        const j = (roomData.jobs || []).find(x => x.id === id);
+        if (!j) return;
+        editingRec = { kind: 'job', id };
+        window.openMode('job');
+        document.getElementById('jobOrigin').value = j.origin || '';
+        document.getElementById('jobDestination').value = j.destination || '';
+        document.getElementById('jobCargo').value = j.cargo || '';
+        document.getElementById('jobType').value = j.jobType || 'งานบริษัท';
+        document.getElementById('jobAllowance').value = j.allowance ?? '';
+        document.getElementById('jobFreight').value = j.freight ?? '';
+        document.getElementById('jobStartDate').value = j.startDateISO || todayISO();
+        document.getElementById('jobEndDate').value = j.endDateISO || j.startDateISO || todayISO();
+        const btn = document.querySelector('#form-job button[type="submit"]');
+        if (btn) btn.textContent = '✓ บันทึกการแก้ไขงานวิ่ง';
+        showToast('โหลดรายการงานวิ่งเพื่อแก้ไขแล้ว', 'info');
+      } else if (kind === 'fuel') {
+        const f = (roomData.fuelLogs || []).find(x => x.id === id);
+        if (!f) return;
+        editingRec = { kind: 'fuel', id };
+        window.openMode('fuel');
+        document.getElementById('fuelPrevOdo').value = f.prevOdo ?? 0;
+        document.getElementById('fuelCurrOdo').value = f.currOdo ?? '';
+        document.getElementById('fuelStdRate').value = f.stdRate ?? 3.00;
+        document.getElementById('fuelLiters').value = f.liters ?? '';
+        document.getElementById('fuelPrice').value = f.price ?? 39.86;
+        document.getElementById('fuelLocation').value = f.location || '';
+        document.getElementById('fuelDate').value = f.dateISO || todayISO();
+        recalcFuelLive();
+        const btn = document.querySelector('#form-fuel button[type="submit"]');
+        if (btn) btn.textContent = '✓ บันทึกการแก้ไขเติมน้ำมัน';
+        showToast('โหลดรายการเติมน้ำมันเพื่อแก้ไขแล้ว', 'info');
+      } else if (kind === 'exp') {
+        const e = (roomData.expenses || []).find(x => x.id === id);
+        if (!e) return;
+        editingRec = { kind: 'exp', id };
+        window.openMode('expense');
+        document.getElementById('expTitle').value = e.title || '';
+        document.getElementById('expAmount').value = e.amount ?? '';
+        document.getElementById('expCategory').value = e.category || 'อื่นๆ';
+        document.getElementById('expDate').value = e.dateISO || todayISO();
+        const btn = document.querySelector('#form-expense button[type="submit"]');
+        if (btn) btn.textContent = '✓ บันทึกการแก้ไขค่าใช้จ่าย';
+        showToast('โหลดรายการค่าใช้จ่ายเพื่อแก้ไขแล้ว', 'info');
+      }
+    }
+
     function submitFuelForm(e) {
       e.preventDefault();
       const prevOdo = parseFloat(document.getElementById('fuelPrevOdo').value) || 0;
@@ -1290,7 +1364,17 @@
       const dateISO = document.getElementById('fuelDate').value || todayISO();
       if (currOdo <= prevOdo) { showToast('เลขไมล์ปัจจุบันต้องมากกว่าเลขไมล์ก่อนหน้า', 'warning'); return false; }
       const distance = currOdo - prevOdo;
-      roomData.fuelLogs.unshift({ id: 'F-' + Date.now(), prevOdo, currOdo, distance, stdRate, liters, price, totalCost: liters * price, location, dateISO });
+      const fuelRec = { id: (editingRec && editingRec.kind === 'fuel') ? editingRec.id : ('F-' + Date.now()), prevOdo, currOdo, distance, stdRate, liters, price, totalCost: liters * price, location, dateISO };
+      if (editingRec && editingRec.kind === 'fuel') {
+        const idx = roomData.fuelLogs.findIndex(x => x.id === editingRec.id);
+        if (idx !== -1) roomData.fuelLogs[idx] = fuelRec;
+        else roomData.fuelLogs.unshift(fuelRec);
+        editingRec = null;
+        const btn = document.querySelector('#form-fuel button[type="submit"]');
+        if (btn) btn.textContent = '✓ บันทึกรายการเติมน้ำมัน';
+      } else {
+        roomData.fuelLogs.unshift(fuelRec);
+      }
       document.getElementById('fuelPrevOdo').value = currOdo;
       document.getElementById('fuelCurrOdo').value = ''; document.getElementById('fuelLiters').value = '';
       saveRoomData(); renderRecords(); recalcFuelLive(); syncRoomToSheet(false);
@@ -1307,7 +1391,17 @@
       const freight = parseFloat(document.getElementById('jobFreight').value) || 0;
       const startDateISO = document.getElementById('jobStartDate').value || todayISO();
       const endDateISO = document.getElementById('jobEndDate').value || startDateISO;
-      roomData.jobs.unshift({ id: 'J-' + Date.now(), origin, destination, cargo, jobType, allowance, freight, startDateISO, endDateISO });
+      const jobRec = { id: (editingRec && editingRec.kind === 'job') ? editingRec.id : ('J-' + Date.now()), origin, destination, cargo, jobType, allowance, freight, startDateISO, endDateISO };
+      if (editingRec && editingRec.kind === 'job') {
+        const idx = roomData.jobs.findIndex(x => x.id === editingRec.id);
+        if (idx !== -1) roomData.jobs[idx] = jobRec;
+        else roomData.jobs.unshift(jobRec);
+        editingRec = null;
+        const btn = document.querySelector('#form-job button[type="submit"]');
+        if (btn) btn.textContent = '✓ บันทึกงานวิ่งและเบี้ยเลี้ยง';
+      } else {
+        roomData.jobs.unshift(jobRec);
+      }
       document.getElementById('jobCargo').value = ''; document.getElementById('jobAllowance').value = ''; document.getElementById('jobFreight').value = '';
       saveRoomData(); renderRecords(); syncRoomToSheet(false);
       showToast('บันทึกงานวิ่งเรียบร้อยแล้ว', 'success'); return false;
@@ -1319,7 +1413,17 @@
       const amount = parseFloat(document.getElementById('expAmount').value) || 0;
       const category = document.getElementById('expCategory').value;
       const dateISO = document.getElementById('expDate').value || todayISO();
-      roomData.expenses.unshift({ id: 'E-' + Date.now(), title, amount, category, dateISO });
+      const expRec = { id: (editingRec && editingRec.kind === 'exp') ? editingRec.id : ('E-' + Date.now()), title, amount, category, dateISO };
+      if (editingRec && editingRec.kind === 'exp') {
+        const idx = roomData.expenses.findIndex(x => x.id === editingRec.id);
+        if (idx !== -1) roomData.expenses[idx] = expRec;
+        else roomData.expenses.unshift(expRec);
+        editingRec = null;
+        const btn = document.querySelector('#form-expense button[type="submit"]');
+        if (btn) btn.textContent = '✓ บันทึกรายการค่าใช้จ่าย';
+      } else {
+        roomData.expenses.unshift(expRec);
+      }
       document.getElementById('expTitle').value = ''; document.getElementById('expAmount').value = '';
       saveRoomData(); renderRecords(); syncRoomToSheet(false);
       showToast('บันทึกค่าใช้จ่ายเรียบร้อยแล้ว', 'success'); return false;
@@ -1338,9 +1442,9 @@
       document.getElementById('activeItemsCountBadge').textContent = `${total} รายการ`;
       if (!total) { tbody.innerHTML = '<tr><td colspan="5" class="py-8 text-center text-slate-400">ยังไม่มีรายการบันทึกในรอบนี้</td></tr>'; return; }
       const rows = [
-        ...roomData.jobs.map(j => `<tr><td class="py-2 px-3"><span class="bg-emerald-100 text-emerald-800 px-2 py-0.5 rounded font-bold">งานวิ่ง</span></td><td class="py-2 px-3 font-bold">${j.startDateISO}<br/>${j.origin} → ${j.destination}</td><td class="py-2 px-3">${j.cargo} (${j.jobType})</td><td class="py-2 px-3 font-extrabold text-emerald-700">+${j.allowance.toLocaleString()} บ.</td><td class="py-2 px-3 text-right"><button onclick="window.deleteRec('job','${j.id}')" class="text-rose-600 font-bold">ลบ</button></td></tr>`),
-        ...roomData.fuelLogs.map(f => `<tr><td class="py-2 px-3"><span class="bg-blue-100 text-blue-800 px-2 py-0.5 rounded font-bold">น้ำมัน</span></td><td class="py-2 px-3 font-bold">${f.dateISO}<br/>${f.location}</td><td class="py-2 px-3">${f.prevOdo}→${f.currOdo} (${f.distance} กม.)<br/>${f.liters} ล.</td><td class="py-2 px-3 font-extrabold text-slate-800">${f.totalCost.toLocaleString('th-TH',{minimumFractionDigits:2})} บ.</td><td class="py-2 px-3 text-right"><button onclick="window.deleteRec('fuel','${f.id}')" class="text-rose-600 font-bold">ลบ</button></td></tr>`),
-        ...roomData.expenses.map(e => `<tr><td class="py-2 px-3"><span class="bg-amber-100 text-amber-800 px-2 py-0.5 rounded font-bold">จ่ายอื่น</span></td><td class="py-2 px-3 font-bold">${e.dateISO}<br/>${e.category}</td><td class="py-2 px-3">${e.title}</td><td class="py-2 px-3 font-extrabold text-rose-700">${e.amount.toLocaleString('th-TH',{minimumFractionDigits:2})} บ.</td><td class="py-2 px-3 text-right"><button onclick="window.deleteRec('exp','${e.id}')" class="text-rose-600 font-bold">ลบ</button></td></tr>`)
+        ...roomData.jobs.map(j => `<tr><td class="py-2 px-3"><span class="bg-emerald-100 text-emerald-800 px-2 py-0.5 rounded font-bold">งานวิ่ง</span></td><td class="py-2 px-3 font-bold whitespace-nowrap">${isoToThaiDate(j.startDateISO)}<br/><span class="font-normal text-slate-600">${j.origin} → ${j.destination}</span></td><td class="py-2 px-3">${j.cargo} (${j.jobType})</td><td class="py-2 px-3 font-extrabold text-emerald-700 whitespace-nowrap">+${Number(j.allowance || 0).toLocaleString('th-TH')} บ.</td><td class="py-2 px-3 text-right whitespace-nowrap space-x-1"><button type="button" onclick="window.editRec('job','${j.id}')" class="bg-blue-50 hover:bg-blue-100 text-blue-700 font-bold px-2 py-1 rounded cursor-pointer">แก้ไข</button><button type="button" onclick="window.deleteRec('job','${j.id}')" class="text-rose-600 font-bold px-1.5 py-1 cursor-pointer">ลบ</button></td></tr>`),
+        ...roomData.fuelLogs.map(f => `<tr><td class="py-2 px-3"><span class="bg-blue-100 text-blue-800 px-2 py-0.5 rounded font-bold">น้ำมัน</span></td><td class="py-2 px-3 font-bold whitespace-nowrap">${isoToThaiDate(f.dateISO)}<br/><span class="font-normal text-slate-600">${f.location}</span></td><td class="py-2 px-3">${f.prevOdo}→${f.currOdo} (${f.distance} กม.)<br/>${f.liters} ล.</td><td class="py-2 px-3 font-extrabold text-slate-800 whitespace-nowrap">${Number(f.totalCost || 0).toLocaleString('th-TH',{minimumFractionDigits:2})} บ.</td><td class="py-2 px-3 text-right whitespace-nowrap space-x-1"><button type="button" onclick="window.editRec('fuel','${f.id}')" class="bg-blue-50 hover:bg-blue-100 text-blue-700 font-bold px-2 py-1 rounded cursor-pointer">แก้ไข</button><button type="button" onclick="window.deleteRec('fuel','${f.id}')" class="text-rose-600 font-bold px-1.5 py-1 cursor-pointer">ลบ</button></td></tr>`),
+        ...roomData.expenses.map(e => `<tr><td class="py-2 px-3"><span class="bg-amber-100 text-amber-800 px-2 py-0.5 rounded font-bold">จ่ายอื่น</span></td><td class="py-2 px-3 font-bold whitespace-nowrap">${isoToThaiDate(e.dateISO)}<br/><span class="font-normal text-slate-600">${e.category}</span></td><td class="py-2 px-3">${e.title}</td><td class="py-2 px-3 font-extrabold text-rose-700 whitespace-nowrap">${Number(e.amount || 0).toLocaleString('th-TH',{minimumFractionDigits:2})} บ.</td><td class="py-2 px-3 text-right whitespace-nowrap space-x-1"><button type="button" onclick="window.editRec('exp','${e.id}')" class="bg-blue-50 hover:bg-blue-100 text-blue-700 font-bold px-2 py-1 rounded cursor-pointer">แก้ไข</button><button type="button" onclick="window.deleteRec('exp','${e.id}')" class="text-rose-600 font-bold px-1.5 py-1 cursor-pointer">ลบ</button></td></tr>`)
       ];
       tbody.innerHTML = rows.join('');
     }
@@ -1476,7 +1580,7 @@
       const u = fleetUsersCache[slotNumber] || {};
       session.slotNumber = slotNumber; session.roomId = 'ROOM-TRUCK-' + String(slotNumber).padStart(2, '0'); session.roomThai = roomThai;
       if (u.name) session.name = u.name;
-      loadRoomData(); applyGateAndRoleUI(); renderFleetTable(); closeModal('fleetModal');
+      loadRoomData(); applyGateAndRoleUI(); document.querySelectorAll('.banner-truck-card').forEach(el => { el.classList.add('hidden'); el.style.display = 'none'; }); renderFleetTable(); closeModal('fleetModal');
       showToast(`สลับมาดูข้อมูล ${roomThai} แล้ว`, 'info');
     }
 
@@ -1515,12 +1619,12 @@
       const t = todayISO();
       ['fuelDate', 'jobStartDate', 'jobEndDate', 'expDate'].forEach(id => { const el = document.getElementById(id); if (el) el.value = t; });
       session.loggedIn = false;
-      applyGateAndRoleUI();
+      applyGateAndRoleUI(); document.querySelectorAll('.banner-truck-card').forEach(el => { el.classList.add('hidden'); el.style.display = 'none'; });
     }
 
     Object.assign(window, {
       submitWaAccessGate, recheckLockStatus, logoutToGate, openMode, backToMainMenu,
-      recalcFuelLive, submitFuelForm, submitJobForm, submitExpenseForm, deleteRec,
+      recalcFuelLive, submitFuelForm, submitJobForm, submitExpenseForm, editRec, deleteRec,
       syncRoomToSheet, openSettingsModal, openAuthModal, onAuthSlotChange,
       saveUserPasswordToSheet, openFleetModal, refreshFleetList, saveFleetRoomName,
       deleteFleetRoomData, viewFleetRoom, toggleRoomLock, closeModal
