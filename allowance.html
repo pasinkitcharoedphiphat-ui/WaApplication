@@ -386,8 +386,8 @@
 
           <!-- โหมด 1: งานบริษัท -->
           <div id="jobCompanyFields" class="sm:col-span-2 grid grid-cols-1 sm:grid-cols-2 gap-3">
-            <div><label class="block text-xs font-bold text-slate-700 mb-1">เบี้ยเลี้ยงคนขับ (บาท) *</label><input type="number" step="any" id="jobAllowance" class="w-full rounded-xl border-2 border-amber-400 bg-amber-50/80 px-3.5 py-2.5 text-sm font-extrabold" /></div>
-            <div><label class="block text-xs font-bold text-slate-700 mb-1">ค่าบรรทุก (บาท ถ้ามี)</label><input type="number" step="any" id="jobFreight" class="w-full rounded-xl border border-slate-300 px-3.5 py-2.5 text-sm font-bold" /></div>
+            <div class="sm:col-span-2"><label class="block text-xs font-bold text-slate-700 mb-1">เบี้ยเลี้ยงคนขับ (บาท) *</label><input type="number" step="any" id="jobAllowance" class="w-full rounded-xl border-2 border-amber-400 bg-amber-50/80 px-3.5 py-2.5 text-sm font-extrabold" /></div>
+            <div id="jobCompanyFreightWrap" class="hidden"><label class="block text-xs font-bold text-slate-700 mb-1">ค่าบรรทุก (บาท ถ้ามี)</label><input type="number" step="any" id="jobFreight" class="w-full rounded-xl border border-slate-300 px-3.5 py-2.5 text-sm font-bold" /></div>
           </div>
 
           <!-- โหมด 2: รับจ้างเป็นตัน -->
@@ -745,15 +745,13 @@
           </div>
         </div>
         <div id="printableReceiptArea" class="border-2 border-slate-300 rounded-3xl p-4 sm:p-6 bg-white space-y-4">
-          <div class="flex flex-wrap items-start justify-between gap-2 border-b border-slate-200 pb-3">
-            <div>
+          <div class="flex flex-wrap items-center justify-between gap-3 border-b border-slate-200 pb-3">
+            <div class="min-w-0 flex-1">
               <h2 class="text-lg sm:text-xl font-extrabold text-slate-900">ใบสรุปการเดินรถ เบี้ยเลี้ยง และค่าน้ำมัน</h2>
               <p id="rcpSubtitle" class="text-xs text-slate-500">งวด: รอบที่ 1 (TRIP-001)</p>
+              <p class="text-[11px] text-slate-500 mt-1">วันที่ออกใบสรุป: <strong id="rcpIssuedAt" class="text-slate-700">-</strong></p>
             </div>
-            <div class="text-right text-[11px] text-slate-600">
-              <div>ห้อง: <strong id="rcpRoomText" class="text-slate-900">-</strong></div>
-              <div>วันที่ออกใบสรุป: <strong id="rcpIssuedAt">-</strong></div>
-            </div>
+            <div id="rcpRoomText" class="shrink-0 max-w-full rounded-xl border border-blue-200 bg-blue-50 px-4 py-2 text-right text-base sm:text-lg font-extrabold text-blue-900">-</div>
           </div>
           <div class="grid grid-cols-2 sm:grid-cols-4 gap-2.5">
             <div class="rounded-2xl bg-sky-50 border border-sky-200 p-3">
@@ -1031,11 +1029,22 @@
 
     function fmtThaiDateCycle(isoStr) {
       if (!isoStr) return '-';
-      const p = String(isoStr).split('-');
-      if (p.length !== 3) return String(isoStr);
-      const y = parseInt(p[0], 10);
-      const ty = y < 2400 ? y + 543 : y;
-      return `${parseInt(p[2], 10)}/${parseInt(p[1], 10)}/${ty}`;
+      const raw = String(isoStr).trim();
+      // รองรับทั้งวันที่แบบ YYYY-MM-DD และข้อความวันที่จาก Date object
+      const match = raw.match(/^(\\d{4})-(\\d{1,2})-(\\d{1,2})/);
+      if (match) {
+        const y = parseInt(match[1], 10);
+        const m = parseInt(match[2], 10);
+        const d = parseInt(match[3], 10);
+        if (y && m && d) return `${d}/${m}/${y < 2400 ? y + 543 : y}`;
+      }
+      const dt = new Date(raw);
+      if (!Number.isNaN(dt.getTime())) {
+        return new Intl.DateTimeFormat('th-TH-u-nu-latn', {
+          timeZone: 'Asia/Bangkok', day: 'numeric', month: 'numeric', year: 'numeric'
+        }).format(dt);
+      }
+      return raw;
     }
 
     function openClosedCyclesModal() {
@@ -1345,21 +1354,26 @@
     }
 
 
+    // ชื่อห้องที่ผู้ดูแลกำหนดในแผงควบคุม ใช้เป็นชื่อหลักบนหัวใบสรุปทุกประเภท
     function getRoomOwnerHeaderText(roomThai) {
       const rCode = roomThai || getRoomThai() || 'ห้องรถ_01';
+      const slot = parseInt((rCode.match(/\d+/) || ['1'])[0], 10) || 1;
       let owner = '';
       try {
         const labels = JSON.parse(localStorage.getItem('wa_room_labels_v1') || '{}') || {};
         owner = String(labels[rCode] || '').trim();
       } catch (_) {}
+      if (!owner && typeof fleetUsersCache !== 'undefined' && fleetUsersCache[slot]) {
+        owner = String(fleetUsersCache[slot].name || '').trim();
+      }
       if (!owner && typeof session !== 'undefined' && session && session.roomThai === rCode && session.name) {
         owner = String(session.name).trim();
       }
       if (!owner) {
-        const inp = document.getElementById('fleetNameInput_' + (parseInt((rCode.match(/\d+/) || ['1'])[0], 10) || 1));
+        const inp = document.getElementById('fleetNameInput_' + slot);
         if (inp && inp.value) owner = inp.value.trim();
       }
-      return owner ? `${owner} (${rCode})` : rCode;
+      return owner || `ห้องว่าง ${slot}`;
     }
 
     function renderReceiptCanvas(rec) {
@@ -1408,26 +1422,25 @@
       drawRoundRectPath(ctx, 10, 10, width - 20, height - 20, 22);
       ctx.stroke();
 
-      ctx.fillStyle = '#1d4ed8';
-      drawRoundRectPath(ctx, pad, 34, 86, 86, 18);
-      ctx.fill();
-      ctx.fillStyle = '#ffffff';
-      ctx.font = 'bold 34px sans-serif';
-      ctx.fillText('วา', pad + 24, 89);
-
       ctx.fillStyle = '#0f172a';
       ctx.font = 'bold 26px sans-serif';
-      ctx.fillText('ใบสรุปการเดินรถ เบี้ยเลี้ยง และค่าน้ำมันประจำเดือน', pad + 104, 72);
-
-      ctx.fillStyle = '#64748b';
-      ctx.font = '14px sans-serif';
-      const roomOwnerText = getRoomOwnerHeaderText(rec.roomThai);
-      ctx.fillStyle = '#0f172a';
-      ctx.font = 'bold 16px sans-serif';
-      ctx.fillText(`ผู้ใช้งาน / ห้อง: ${roomOwnerText}`, pad + 104, 98);
+      ctx.fillText('ใบสรุปการเดินรถ เบี้ยเลี้ยง และค่าน้ำมันประจำเดือน', pad, 64);
       ctx.fillStyle = '#64748b';
       ctx.font = '13px sans-serif';
-      ctx.fillText(`งวด: ${rec.cycleName || '-'} • ไมล์ล่าสุด: ${Number(s.latestOdo || 0).toLocaleString('th-TH')} กม.`, pad + 104, 120);
+      ctx.fillText(`งวด: ${rec.cycleName || '-'} • ไมล์ล่าสุด: ${Number(s.latestOdo || 0).toLocaleString('th-TH')} กม.`, pad, 94);
+      const roomOwnerText = getRoomOwnerHeaderText(rec.roomThai);
+      ctx.fillStyle = '#eaf5ff';
+      drawRoundRectPath(ctx, width - 330, 30, 300, 72, 16);
+      ctx.fill();
+      ctx.strokeStyle = '#bfdbfe';
+      ctx.lineWidth = 1.5;
+      drawRoundRectPath(ctx, width - 330, 30, 300, 72, 16);
+      ctx.stroke();
+      ctx.fillStyle = '#1e3a8a';
+      ctx.font = 'bold 23px sans-serif';
+      ctx.textAlign = 'center';
+      ctx.fillText(roomOwnerText.length > 22 ? roomOwnerText.slice(0, 21) + '…' : roomOwnerText, width - 180, 74, 270);
+      ctx.textAlign = 'left';
 
       ctx.textAlign = 'right';
       ctx.fillStyle = '#475569';
@@ -2118,19 +2131,25 @@
       const titleText = kind === 'job' ? 'ใบสรุปรายการงานวิ่ง / เบี้ยเลี้ยง' : (kind === 'fuel' ? 'ใบสรุปรายการเติมน้ำมัน & เลขไมล์' : 'ใบสรุปรายการค่าใช้จ่ายอื่นๆ');
       const roomThai = getRoomThai();
 
-      ctx.fillStyle = badgeColor;
-      drawRoundRectPath(ctx, pad, 34, 82, 82, 18);
-      ctx.fill();
-      ctx.fillStyle = '#ffffff';
-      ctx.font = 'bold 32px sans-serif';
-      ctx.fillText('วา', pad + 22, 86);
-
       ctx.fillStyle = '#0f172a';
       ctx.font = 'bold 26px sans-serif';
-      ctx.fillText(titleText, pad + 100, 72);
+      ctx.fillText(titleText, pad, 62);
       ctx.fillStyle = '#64748b';
       ctx.font = '14px sans-serif';
-      ctx.fillText(`${roomThai} • ออกใบสรุป: ${new Date().toLocaleString('th-TH')}`, pad + 100, 102);
+      ctx.fillText(`วันที่ออกใบสรุป: ${new Date().toLocaleString('th-TH')}`, pad, 91);
+      const roomDisplayName = getRoomOwnerHeaderText(roomThai);
+      ctx.fillStyle = '#eaf5ff';
+      drawRoundRectPath(ctx, width - 330, 30, 300, 72, 16);
+      ctx.fill();
+      ctx.strokeStyle = '#bfdbfe';
+      ctx.lineWidth = 1.5;
+      drawRoundRectPath(ctx, width - 330, 30, 300, 72, 16);
+      ctx.stroke();
+      ctx.fillStyle = '#1e3a8a';
+      ctx.font = 'bold 23px sans-serif';
+      ctx.textAlign = 'center';
+      ctx.fillText(roomDisplayName.length > 22 ? roomDisplayName.slice(0, 21) + '…' : roomDisplayName, width - 180, 74, 270);
+      ctx.textAlign = 'left';
 
       let rows = [];
       if (kind === 'job') {
@@ -2233,38 +2252,36 @@
         </div>`;
 
       if (kind === 'job') {
-        const pm = rec.pricingMeta || {};
         const freightVal = Number(rec.freight || 0);
         const allowVal = Number(rec.allowance || 0);
-        let detailRows = [
-          rowCard('ประเภทงาน', rec.jobType || 'งานบริษัท', 'text-emerald-800 font-extrabold'),
-          rowCard('วันที่ขึ้น - ลงสินค้า', `${fmtThaiDateCycle(rec.startDateISO)} → ${fmtThaiDateCycle(rec.endDateISO || rec.startDateISO)}`),
-          rowCard('ต้นทาง → ปลายทาง', `${rec.origin || '-'} → ${rec.destination || '-'}`),
-          rowCard('สินค้า', rec.cargo || '-')
-        ];
-        if (rec.jobType === 'รับจ้างเป็นตัน') {
-          detailRows.push(
-            rowCard('ราคาต่อ 1 ตัน', `${Number(pm.pricePerTon || 0).toLocaleString('th-TH', {minimumFractionDigits:2})} บาท`, 'text-slate-900 font-extrabold'),
-            rowCard('จำนวนตัน', `${Number(pm.tons || 0).toLocaleString('th-TH')} ตัน`, 'text-blue-800 font-extrabold'),
-            rowCard('อัตราค่าจ้างคนขับ (%)', `${Number(pm.driverPct || 0)}%`, 'text-amber-800 font-extrabold')
-          );
-        } else if (rec.jobType === 'งานเหมาคัน') {
-          detailRows.push(
-            rowCard('ราคาเหมาทั้งเที่ยว', `${Number(pm.charterPrice || freightVal).toLocaleString('th-TH', {minimumFractionDigits:2})} บาท`, 'text-indigo-800 font-extrabold'),
-            rowCard('อัตราค่าจ้างคนขับ (%)', `${Number(pm.driverPct || 0)}%`, 'text-amber-800 font-extrabold')
-          );
-        }
-        detailRows.push(
-          rowCard('ค่าบรรทุกรวม', `${freightVal.toLocaleString('th-TH', {minimumFractionDigits:2})} บาท`, 'text-sky-800 font-extrabold'),
-          rowCard('เบี้ยเลี้ยง / ค่าจ้างคนขับ', `${allowVal.toLocaleString('th-TH', {minimumFractionDigits:2})} บาท`, 'text-emerald-700 font-extrabold text-sm')
-        );
+        const dateStart = fmtThaiDateCycle(rec.startDateISO);
+        const dateEnd = fmtThaiDateCycle(rec.endDateISO || rec.startDateISO);
         mainHtml = `
-          <div class="rounded-2xl border border-emerald-200 bg-emerald-50/50 p-4 space-y-2.5">
-            <div class="flex items-center justify-between gap-2 pb-1 border-b border-emerald-200/70">
-              <span class="font-extrabold text-emerald-950 text-sm">🚛 รายละเอียดงานวิ่ง (${rec.jobType || 'งานบริษัท'})</span>
-              <span class="text-[11px] font-bold text-emerald-800 bg-white px-2.5 py-0.5 rounded-full border border-emerald-200">${fmtThaiDateCycle(rec.startDateISO)}</span>
+          <div class="rounded-2xl border border-emerald-200 bg-emerald-50/60 p-4 sm:p-5 space-y-3">
+            <div class="flex flex-wrap items-center justify-between gap-2">
+              <span class="inline-flex items-center rounded-full bg-emerald-100 text-emerald-900 px-3 py-1 text-xs font-extrabold">🚛 งานวิ่ง</span>
+              <span class="text-xs font-bold text-slate-500">${dateStart}${dateEnd !== dateStart ? ' – ' + dateEnd : ''}</span>
             </div>
-            <div class="space-y-1.5">${detailRows.join('')}</div>
+            <div class="text-xl sm:text-2xl font-black text-slate-900 leading-tight">${rec.origin || 'ไม่ระบุต้นทาง'} <span class="text-emerald-700">→</span> ${rec.destination || 'ไม่ระบุปลายทาง'}</div>
+            <div class="text-sm font-semibold text-slate-600">📦 สินค้า: ${rec.cargo || 'ไม่ระบุสินค้า'}</div>
+            <div class="grid grid-cols-2 gap-2">
+              <div class="rounded-xl bg-white border border-emerald-100 p-3">
+                <div class="text-[11px] text-slate-500 font-bold">ประเภทงาน</div>
+                <div class="text-sm font-extrabold text-slate-900 mt-1">${rec.jobType || 'งานบริษัท'}</div>
+              </div>
+              <div class="rounded-xl bg-white border border-emerald-100 p-3">
+                <div class="text-[11px] text-slate-500 font-bold">วันขึ้นสินค้า – วันลงสินค้า</div>
+                <div class="text-sm font-extrabold text-slate-900 mt-1">${dateStart} – ${dateEnd}</div>
+              </div>
+              <div class="rounded-xl bg-white border border-emerald-100 p-3">
+                <div class="text-[11px] text-slate-500 font-bold">ค่าบรรทุก</div>
+                <div class="text-base font-black text-blue-800 mt-1">${freightVal.toLocaleString('th-TH', {minimumFractionDigits:2})} บาท</div>
+              </div>
+              <div class="rounded-xl bg-white border border-emerald-100 p-3">
+                <div class="text-[11px] text-slate-500 font-bold">${rec.jobType === 'งานบริษัท' ? 'เบี้ยเลี้ยงคนขับ' : 'ค่าจ้างคนขับ / เบี้ยเลี้ยง'}</div>
+                <div class="text-base font-black text-emerald-700 mt-1">${allowVal.toLocaleString('th-TH', {minimumFractionDigits:2})} บาท</div>
+              </div>
+            </div>
           </div>`;
       } else if (kind === 'fuel') {
         const dist = Number(rec.distance || 0);
@@ -2337,7 +2354,13 @@
           </div>`;
       }
 
-      if (bodyEl) bodyEl.innerHTML = mainHtml + fuelListHtml;
+      const roomName = getRoomOwnerHeaderText(d.roomThai);
+      const roomHeaderHtml = `
+        <div class="rounded-2xl border border-blue-200 bg-blue-50 px-4 py-3 mb-3">
+          <div class="text-[11px] font-bold text-blue-700">ชื่อรถ / ชื่อประจำห้อง</div>
+          <div class="text-xl sm:text-2xl font-black text-slate-900">${roomName}</div>
+        </div>`;
+      if (bodyEl) bodyEl.innerHTML = roomHeaderHtml + mainHtml + fuelListHtml;
       document.getElementById('singleRecordPreviewModal')?.classList.remove('hidden');
     }
 
@@ -3208,6 +3231,8 @@
       const allowInp = document.getElementById('jobAllowance');
 
       if (comp) comp.classList.toggle('hidden', t !== 'งานบริษัท');
+      const compFreightWrap = document.getElementById('jobCompanyFreightWrap');
+      if (compFreightWrap) compFreightWrap.classList.toggle('hidden', t === 'งานบริษัท');
       if (perTon) perTon.classList.toggle('hidden', t !== 'รับจ้างเป็นตัน');
       if (charter) charter.classList.toggle('hidden', t !== 'งานเหมาคัน');
 
@@ -3267,7 +3292,7 @@
         pricingMeta = { jobType, charterPrice, driverPct };
       } else {
         allowance = parseFloat(document.getElementById('jobAllowance')?.value) || 0;
-        freight = parseFloat(document.getElementById('jobFreight')?.value) || 0;
+        freight = 0;
       }
 
       const jobRec = {
@@ -3359,7 +3384,7 @@
             <div class="mt-2 grid grid-cols-2 gap-2 rounded-xl bg-slate-50 p-2 text-xs">
               <div><span class="text-slate-500">วันที่ขึ้นสินค้า</span><div class="font-bold text-slate-800">${isoToThaiDate(j.startDateISO)}</div></div>
               <div><span class="text-slate-500">วันที่ลงสินค้า</span><div class="font-bold text-slate-800">${isoToThaiDate(j.endDateISO || j.startDateISO)}</div></div>
-              <div><span class="text-slate-500">ค่าบรรทุก</span><div class="font-bold text-slate-800">${money(j.freight)} บาท</div></div>
+              ${j.jobType !== 'งานบริษัท' ? `<div><span class="text-slate-500">ค่าบรรทุก</span><div class="font-bold text-slate-800">${money(j.freight)} บาท</div></div>` : ''}
               <div><span class="text-slate-500">เบี้ยเลี้ยงคนขับ</span><div class="font-extrabold text-emerald-700">${money(j.allowance)} บาท</div></div>
             </div>${actions('job',j.id)}
           </article>`;
